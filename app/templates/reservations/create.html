@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Réserver une salle — QuietLibrary{% endblock %}
+{% block body_class %}page-booking{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <nav aria-label="Fil d'Ariane" class="breadcrumb-line">
+            <a href="{{ url_for('main.home') }}">Accueil</a>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            <a href="{{ url_for('rooms.index') }}">Salles</a>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            <span>Réservation</span>
+        </nav>
+        <div class="page-header__split">
+            <div>
+                <span class="section-heading__eyebrow">Nouvelle réservation</span>
+                <h1>Organisez votre prochaine séance</h1>
+                <p>Choisissez une salle, une date et un créneau. Les disponibilités sont vérifiées avant l'enregistrement.</p>
+            </div>
+            <a class="btn btn-outline-secondary" href="{{ url_for('reservations.mine') }}">
+                <i class="bi bi-journal-text" aria-hidden="true"></i> Mes réservations
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="section section--top-compact">
+    <div class="container">
+        <div class="row g-4 g-xl-5">
+            <div class="col-lg-8">
+                {% if salles %}
+                <div class="panel booking-form-panel">
+                    <div class="panel__header panel__header--compact">
+                        <div>
+                            <span class="panel__eyebrow">Étape 1 · Votre créneau</span>
+                            <h2>Détails de la réservation</h2>
+                        </div>
+                        <span class="badge-soft badge-soft--blue"><i class="bi bi-shield-check" aria-hidden="true"></i> Vérification serveur</span>
+                    </div>
+
+                    <form method="post" action="{{ url_for('reservations.create') }}"
+                          class="needs-validation booking-form"
+                          data-availability-widget
+                          data-api-url="{{ url_for('api.availability') }}"
+                          data-opening="{{ library_opening }}"
+                          data-closing="{{ library_closing }}"
+                          novalidate>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <div class="mb-4">
+                            <label for="salle_id" class="form-label">Salle de travail</label>
+                            <select class="form-select form-select-lg" id="salle_id" name="salle_id" required>
+                                <option value="" disabled {{ 'selected' if not form.get('salle_id') }}>Choisir une salle disponible…</option>
+                                {% for salle in salles %}
+                                <option value="{{ salle.id }}" {{ 'selected' if form.get('salle_id')|string == salle.id|string }}>
+                                    {{ salle.nom }} — {{ salle.capacite }} place{{ 's' if salle.capacite > 1 else '' }} · {{ salle.localisation }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <div class="invalid-feedback">Veuillez choisir une salle.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="date_reservation" class="form-label">Date</label>
+                            <input type="date" class="form-control form-control-lg" id="date_reservation"
+                                   name="date_reservation" value="{{ form.get('date_reservation', '') }}"
+                                   data-date-input min="{{ today_iso }}" required>
+                            <div class="invalid-feedback">Choisissez une date à partir d'aujourd'hui.</div>
+                        </div>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-sm-6">
+                                <label for="heure_debut" class="form-label">Heure de début</label>
+                                <input type="time" class="form-control form-control-lg" id="heure_debut"
+                                       name="heure_debut" value="{{ form.get('heure_debut', '') }}"
+                                       data-start-input min="{{ library_opening }}" max="{{ library_closing }}"
+                                       step="900" required>
+                                <div class="invalid-feedback">Sélectionnez une heure de début.</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label for="heure_fin" class="form-label">Heure de fin</label>
+                                <input type="time" class="form-control form-control-lg" id="heure_fin"
+                                       name="heure_fin" value="{{ form.get('heure_fin', '') }}"
+                                       data-end-input min="{{ library_opening }}" max="{{ library_closing }}"
+                                       step="900" required>
+                                <div class="invalid-feedback">Sélectionnez une heure de fin.</div>
+                            </div>
+                        </div>
+
+                        <div class="availability-result" data-availability-result role="status" aria-live="polite" hidden></div>
+
+                        <button type="button" class="btn btn-outline-primary mb-4" data-check-availability>
+                            <i class="bi bi-search" aria-hidden="true"></i> Vérifier la disponibilité
+                        </button>
+
+                        <div class="booking-form__divider"></div>
+
+                        <div class="d-flex flex-column flex-sm-row gap-2 justify-content-between align-items-sm-center">
+                            <p class="booking-form__note mb-0">
+                                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                                La réservation sera contrôlée à nouveau côté serveur.
+                            </p>
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                Confirmer la réservation <i class="bi bi-check2" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="panel mt-4">
+                    <div class="panel__header panel__header--compact">
+                        <h2>Créneaux déjà réservés</h2>
+                    </div>
+                    <p class="panel__intro">Sélectionnez d'abord une date. Les horaires occupés pour la salle choisie s'afficheront ici.</p>
+                    <div class="booked-slots__list" data-booked-slots aria-live="polite">
+                        <span class="text-muted">En attente de votre sélection.</span>
+                    </div>
+                </div>
+                {% else %}
+                <div class="notice-card">
+                    <span class="notice-card__icon"><i class="bi bi-door-closed" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Aucune salle n'est disponible</h2>
+                        <p>Toutes les salles sont momentanément indisponibles. Consultez la liste pour voir les espaces actuels.</p>
+                        <a class="btn btn-primary" href="{{ url_for('rooms.index') }}">Retour aux salles</a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="col-lg-4">
+                <aside class="booking-card booking-card--rules sticky-lg-top">
+                    <span class="booking-card__eyebrow">Règles de réservation</span>
+                    <h2>Pour un créneau validé</h2>
+                    <ul class="rules-list">
+                        <li>
+                            <span class="rules-list__icon"><i class="bi bi-clock" aria-hidden="true"></i></span>
+                            <div><strong>Horaires d'ouverture</strong><p>Les créneaux doivent être compris entre {{ library_opening }} et {{ library_closing }}.</p></div>
+                        </li>
+                        <li>
+                            <span class="rules-list__icon"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></span>
+                            <div><strong>Un horaire cohérent</strong><p>L'heure de début doit précéder strictement l'heure de fin.</p></div>
+                        </li>
+                        <li>
+                            <span class="rules-list__icon"><i class="bi bi-calendar-check" aria-hidden="true"></i></span>
+                            <div><strong>Pas de chevauchement</strong><p>Deux réservations consécutives sont autorisées, mais aucun chevauchement.</p></div>
+                        </li>
+                        <li>
+                            <span class="rules-list__icon"><i class="bi bi-calendar-x" aria-hidden="true"></i></span>
+                            <div><strong>Annulation possible</strong><p>Vous pouvez annuler une réservation tant que le créneau n'a pas commencé.</p></div>
+                        </li>
+                    </ul>
+                    <div class="booking-card__help">
+                        <i class="bi bi-question-circle" aria-hidden="true"></i>
+                        <p>Un doute sur les disponibilités ? Consultez d'abord la fiche de la salle.</p>
+                        <a href="{{ url_for('rooms.index') }}">Parcourir les salles</a>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/availability.js') }}"></script>
+{% endblock %}

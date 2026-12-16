@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Connexion — QuietLibrary{% endblock %}
+{% block body_class %}page-auth{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="container">
+        <div class="auth-shell">
+            <aside class="auth-aside">
+                <div class="auth-aside__orb auth-aside__orb--one" aria-hidden="true"></div>
+                <div class="auth-aside__orb auth-aside__orb--two" aria-hidden="true"></div>
+                <div class="auth-aside__content">
+                    <span class="auth-aside__eyebrow">Votre bibliothèque, autrement</span>
+                    <h2>Le bon espace,<br>au bon moment.</h2>
+                    <p>Connectez-vous pour réserver une salle, consulter vos créneaux et organiser vos séances de travail.</p>
+                    <ul class="auth-aside__list">
+                        <li><i class="bi bi-calendar2-check" aria-hidden="true"></i> Disponibilités fiables en temps réel</li>
+                        <li><i class="bi bi-people" aria-hidden="true"></i> Des salles adaptées à chaque groupe</li>
+                        <li><i class="bi bi-shield-check" aria-hidden="true"></i> Un compte personnel et sécurisé</li>
+                    </ul>
+                </div>
+                <div class="auth-aside__quote">
+                    <i class="bi bi-quote" aria-hidden="true"></i>
+                    <p>La concentration se cultive dans un espace qui lui ressemble.</p>
+                </div>
+            </aside>
+
+            <div class="auth-panel">
+                <div class="auth-panel__inner">
+                    <a class="auth-back-link" href="{{ url_for('main.home') }}">
+                        <i class="bi bi-arrow-left" aria-hidden="true"></i> Retour à l'accueil
+                    </a>
+                    <span class="auth-panel__eyebrow">Espace personnel</span>
+                    <h1>Bon retour parmi nous</h1>
+                    <p class="auth-panel__lead">Connectez-vous pour retrouver vos salles et vos réservations.</p>
+
+                    <form method="post" action="{{ url_for('auth.login') }}" class="needs-validation auth-form" novalidate>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="next" value="{{ next_url or '' }}">
+
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Adresse email</label>
+                            <div class="input-icon">
+                                <i class="bi bi-envelope" aria-hidden="true"></i>
+                                <input type="email" class="form-control" id="email" name="email"
+                                       value="{{ form.get('email', '') }}" required
+                                       autocomplete="email" placeholder="prenom.nom@universite.fr"
+                                       maxlength="120">
+                                <div class="invalid-feedback">Veuillez saisir une adresse email valide.</div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <label for="mot_de_passe" class="form-label">Mot de passe</label>
+                                <span class="form-label-hint">8 caractères minimum</span>
+                            </div>
+                            <div class="input-icon input-icon--password">
+                                <i class="bi bi-lock" aria-hidden="true"></i>
+                                <input type="password" class="form-control" id="mot_de_passe" name="mot_de_passe"
+                                       required autocomplete="current-password" placeholder="Votre mot de passe">
+                                <button type="button" class="password-toggle" data-password-toggle data-target="mot_de_passe" aria-label="Afficher le mot de passe">
+                                    <i class="bi bi-eye" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100">
+                            Se connecter <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                        </button>
+                    </form>
+
+                    <p class="auth-switch">
+                        Vous n'avez pas encore de compte ?
+                        <a href="{{ url_for('auth.register') }}">Créer un compte</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import empty_state %}
+
+{% block title %}Étudiants — QuietLibrary{% endblock %}
+{% block body_class %}page-admin{% endblock %}
+
+{% block content %}
+<section class="page-header page-header--admin">
+    <div class="container">
+        <div class="page-header__split">
+            <div>
+                <span class="eyebrow-pill eyebrow-pill--light"><i class="bi bi-shield-check" aria-hidden="true"></i> Espace administration</span>
+                <h1>Étudiants inscrits</h1>
+                <p>Retrouvez les informations utiles à la gestion des réservations et à l'accompagnement des étudiants.</p>
+            </div>
+            <div class="page-header__counter page-header__counter--light">
+                <span>{{ etudiants | length }}</span>
+                <small>étudiant{{ 's' if etudiants | length != 1 else '' }}</small>
+            </div>
+        </div>
+        {% include "admin/_nav.html" %}
+    </div>
+</section>
+
+<section class="section section--top-compact">
+    <div class="container">
+        <div class="admin-note">
+            <i class="bi bi-shield-lock" aria-hidden="true"></i>
+            <p>Seules les informations nécessaires à la gestion sont affichées. Les mots de passe sont stockés sous forme de hash et ne sont jamais accessibles.</p>
+        </div>
+
+        <div class="panel">
+            <div class="panel__header">
+                <div>
+                    <span class="panel__eyebrow">Comptes étudiants</span>
+                    <h2>Liste des étudiants</h2>
+                </div>
+                <span class="badge-soft badge-soft--blue">{{ etudiants | length }} compte{{ 's' if etudiants | length != 1 else '' }}</span>
+            </div>
+
+            {% if etudiants %}
+            <div class="table-responsive">
+                <table class="table app-table align-middle admin-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Étudiant</th>
+                            <th scope="col">Email</th>
+                            <th scope="col">Inscription</th>
+                            <th scope="col">Réservations</th>
+                            <th scope="col">Dernière réservation</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for etudiant in etudiants %}
+                        <tr>
+                            <td>
+                                <div class="student-cell">
+                                    <span class="student-cell__avatar">{{ etudiant.nom[0]|upper }}</span>
+                                    <span class="table-primary-text">{{ etudiant.nom }}</span>
+                                </div>
+                            </td>
+                            <td>{{ etudiant.email }}</td>
+                            <td class="text-muted">{{ etudiant.date_creation | datetime_fr }}</td>
+                            <td><span class="count-pill">{{ etudiant.reservations_count }}</span></td>
+                            <td>
+                                {% if etudiant.derniere_reservation %}
+                                {{ etudiant.derniere_reservation | date_fr }}
+                                {% else %}
+                                <span class="text-muted">Aucune réservation</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            {{ empty_state('bi-people', 'Aucun étudiant inscrit', 'Les comptes créés apparaîtront ici.') }}
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

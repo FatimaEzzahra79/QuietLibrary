@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import empty_state %}
+
+{% block title %}Les salles — QuietLibrary{% endblock %}
+{% block body_class %}page-rooms{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <nav aria-label="Fil d'Ariane" class="breadcrumb-line">
+            <a href="{{ url_for('main.home') }}">Accueil</a>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            <span>Salles</span>
+        </nav>
+        <div class="page-header__split">
+            <div>
+                <span class="section-heading__eyebrow">Espaces de travail</span>
+                <h1>Trouvez la salle qui vous ressemble</h1>
+                <p>Des espaces pour réviser seul, travailler en binôme ou mener un projet de groupe, au calme dans la bibliothèque.</p>
+            </div>
+            <div class="page-header__counter">
+                <span>{{ salles | length }}</span>
+                <small>salle{{ 's' if salles | length != 1 else '' }} disponible{{ 's' if salles | length != 1 else '' }}</small>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section section--top-compact">
+    <div class="container">
+        <div class="toolbar">
+            <div class="toolbar__search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <label for="room-search" class="visually-hidden">Rechercher une salle</label>
+                <input type="search" id="room-search" class="form-control" placeholder="Rechercher par nom ou localisation…" autocomplete="off">
+            </div>
+            <p class="toolbar__hint"><i class="bi bi-info-circle" aria-hidden="true"></i> Cliquez sur une salle pour vérifier ses disponibilités.</p>
+        </div>
+
+        {% if salles %}
+        <div class="row g-4" id="room-grid">
+            {% for salle in salles %}
+            <div class="col-md-6 col-xl-4 room-grid-item">
+                {% include "partials/room_card.html" %}
+            </div>
+            {% endfor %}
+        </div>
+        <div class="empty-state empty-state--compact" id="room-search-empty" hidden>
+            <span class="empty-state__icon"><i class="bi bi-search" aria-hidden="true"></i></span>
+            <h2 class="empty-state__title">Aucune salle ne correspond à votre recherche</h2>
+            <p class="empty-state__text">Essayez un autre nom ou une autre localisation.</p>
+        </div>
+        {% else %}
+        {{ empty_state('bi-door-closed', 'Toutes les salles sont indisponibles', 'Les espaces seront de nouveau proposés à la réservation dès leur remise à disposition.') }}
+        {% endif %}
+
+        {% if salles_indisponibles %}
+        <div class="unavailable-rooms">
+            <div class="unavailable-rooms__header">
+                <div>
+                    <h2>Espaces temporairement indisponibles</h2>
+                    <p>Ces salles ne peuvent pas être réservées pour le moment.</p>
+                </div>
+                <span class="badge-soft badge-soft--muted">{{ salles_indisponibles | length }} espace{{ 's' if salles_indisponibles | length != 1 else '' }}</span>
+            </div>
+            <div class="unavailable-rooms__list">
+                {% for salle in salles_indisponibles %}
+                <a class="unavailable-room" href="{{ url_for('rooms.detail', room_id=salle.id) }}">
+                    <span class="unavailable-room__icon"><i class="bi bi-door-closed" aria-hidden="true"></i></span>
+                    <span class="unavailable-room__content">
+                        <strong>{{ salle.nom }}</strong>
+                        <small>{{ salle.localisation }} · {{ salle.capacite }} place{{ 's' if salle.capacite > 1 else '' }}</small>
+                    </span>
+                    <span class="status-badge status-badge--unavailable"><span class="status-badge__dot"></span>Indisponible</span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="info-strip mt-5">
+            <span class="info-strip__icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+            <div>
+                <h2>Un créneau, une salle, aucune surprise</h2>
+                <p>Les horaires de réservation vont de {{ library_opening }} à {{ library_closing }}. Chaque créneau est contrôlé côté serveur pour éviter toute double réservation.</p>
+            </div>
+            {% if not current_user %}
+            <a class="btn btn-outline-primary" href="{{ url_for('auth.register') }}">Créer un compte</a>
+            {% elif current_user.is_student %}
+            <a class="btn btn-primary" href="{{ url_for('reservations.create') }}">Réserver une salle</a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,14 @@
+<nav class="admin-tabs" aria-label="Navigation de l'administration">
+    <a class="admin-tab {{ 'active' if request.endpoint == 'admin.dashboard' }}" href="{{ url_for('admin.dashboard') }}">
+        <i class="bi bi-speedometer2" aria-hidden="true"></i> Vue d'ensemble
+    </a>
+    <a class="admin-tab {{ 'active' if request.endpoint in ['admin.rooms', 'admin.room_new', 'admin.room_edit'] }}" href="{{ url_for('admin.rooms') }}">
+        <i class="bi bi-door-open" aria-hidden="true"></i> Salles
+    </a>
+    <a class="admin-tab {{ 'active' if request.endpoint == 'admin.reservations' }}" href="{{ url_for('admin.reservations') }}">
+        <i class="bi bi-calendar2-week" aria-hidden="true"></i> Réservations
+    </a>
+    <a class="admin-tab {{ 'active' if request.endpoint == 'admin.students' }}" href="{{ url_for('admin.students') }}">
+        <i class="bi bi-people" aria-hidden="true"></i> Étudiants
+    </a>
+</nav>

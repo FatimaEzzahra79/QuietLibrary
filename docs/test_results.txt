@@ -1,0 +1,50 @@
+test_administrateur_accede_a_son_tableau_de_bord (test_auth.AuthenticationTests.test_administrateur_accede_a_son_tableau_de_bord) ... ok
+test_administrateur_ne_peut_pas_acceder_aux_pages_etudiantes (test_auth.AuthenticationTests.test_administrateur_ne_peut_pas_acceder_aux_pages_etudiantes) ... ok
+test_connexion_refusee_avec_mauvais_mot_de_passe (test_auth.AuthenticationTests.test_connexion_refusee_avec_mauvais_mot_de_passe) ... ok
+test_connexion_valide_ouvre_le_tableau_de_bord (test_auth.AuthenticationTests.test_connexion_valide_ouvre_le_tableau_de_bord) ... ok
+test_deconnexion_vide_la_session (test_auth.AuthenticationTests.test_deconnexion_vide_la_session) ... ok
+test_etudiant_ne_peut_pas_acceder_a_l_administration (test_auth.AuthenticationTests.test_etudiant_ne_peut_pas_acceder_a_l_administration) ... ok
+test_inscription_refusee_si_email_deja_utilise (test_auth.AuthenticationTests.test_inscription_refusee_si_email_deja_utilise) ... ok
+test_inscription_refusee_si_mot_de_passe_trop_simple (test_auth.AuthenticationTests.test_inscription_refusee_si_mot_de_passe_trop_simple) ... ok
+test_inscription_refusee_si_mots_de_passe_differents (test_auth.AuthenticationTests.test_inscription_refusee_si_mots_de_passe_differents) ... ok
+test_inscription_valide_cree_un_compte_et_hash_le_mot_de_passe (test_auth.AuthenticationTests.test_inscription_valide_cree_un_compte_et_hash_le_mot_de_passe) ... ok
+test_post_sans_jeton_csrf_est_rejete (test_auth.AuthenticationTests.test_post_sans_jeton_csrf_est_rejete) ... ok
+test_visiteur_redirige_vers_la_connexion_pour_reserver (test_auth.AuthenticationTests.test_visiteur_redirige_vers_la_connexion_pour_reserver) ... ok
+test_administrateur_annule_une_reservation (test_reservations.ReservationTests.test_administrateur_annule_une_reservation) ... ok
+test_administrateur_consulte_toutes_les_reservations (test_reservations.ReservationTests.test_administrateur_consulte_toutes_les_reservations) ... ok
+test_annulation_libere_le_creneau (test_reservations.ReservationTests.test_annulation_libere_le_creneau) ... ok
+test_annulation_refusee_apres_debut_du_creneau (test_reservations.ReservationTests.test_annulation_refusee_apres_debut_du_creneau) ... ok
+test_api_disponibilite_et_creneaux_occupes (test_reservations.ReservationTests.test_api_disponibilite_et_creneaux_occupes) ... ok
+test_api_parametres_invalides (test_reservations.ReservationTests.test_api_parametres_invalides) ... ok
+test_confirmation_inaccessible_a_un_autre_etudiant (test_reservations.ReservationTests.test_confirmation_inaccessible_a_un_autre_etudiant) ... ok
+test_date_dans_le_passe_refusee (test_reservations.ReservationTests.test_date_dans_le_passe_refusee) ... ok
+test_deux_reservations_consecutives_autorisees (test_reservations.ReservationTests.test_deux_reservations_consecutives_autorisees) ... ok
+test_etudiant_ne_peut_pas_annuler_la_reservation_d_un_autre (test_reservations.ReservationTests.test_etudiant_ne_peut_pas_annuler_la_reservation_d_un_autre) ... ok
+test_filtre_administrateur_par_statut (test_reservations.ReservationTests.test_filtre_administrateur_par_statut) ... ok
+test_horaire_hors_ouverture_refuse (test_reservations.ReservationTests.test_horaire_hors_ouverture_refuse) ... ok
+test_horaire_invalide_debut_apres_fin_refuse (test_reservations.ReservationTests.test_horaire_invalide_debut_apres_fin_refuse) ... ok
+test_mes_reservations_ne_montrent_pas_celles_des_autres (test_reservations.ReservationTests.test_mes_reservations_ne_montrent_pas_celles_des_autres) ... ok
+test_page_de_reservation_exclut_les_salles_indisponibles (test_reservations.ReservationTests.test_page_de_reservation_exclut_les_salles_indisponibles) ... ok
+test_refus_d_un_creneau_identique (test_reservations.ReservationTests.test_refus_d_un_creneau_identique) ... ok
+test_refus_d_une_reservation_en_conflit (test_reservations.ReservationTests.test_refus_d_une_reservation_en_conflit) ... ok
+test_reservation_annulee_ne_bloque_pas_un_creneau_identique (test_reservations.ReservationTests.test_reservation_annulee_ne_bloque_pas_un_creneau_identique) ... ok
+test_reservation_d_une_salle_disponible (test_reservations.ReservationTests.test_reservation_d_une_salle_disponible) ... ok
+test_salle_indisponible_refusee (test_reservations.ReservationTests.test_salle_indisponible_refusee) ... ok
+test_trigger_sqlite_bloque_un_chevauchement_direct (test_reservations.ReservationTests.test_trigger_sqlite_bloque_un_chevauchement_direct)
+Prouve que la protection existe aussi au niveau de la base. ... ok
+test_administrateur_ajoute_une_salle (test_rooms.RoomTests.test_administrateur_ajoute_une_salle) ... ok
+test_administrateur_modifie_une_salle (test_rooms.RoomTests.test_administrateur_modifie_une_salle) ... ok
+test_administrateur_supprime_une_salle_sans_reservation (test_rooms.RoomTests.test_administrateur_supprime_une_salle_sans_reservation) ... ok
+test_ajout_refuse_si_capacite_invalide (test_rooms.RoomTests.test_ajout_refuse_si_capacite_invalide) ... ok
+test_ajout_refuse_si_nom_de_salle_deja_pris (test_rooms.RoomTests.test_ajout_refuse_si_nom_de_salle_deja_pris) ... ok
+test_consultation_des_details_d_une_salle (test_rooms.RoomTests.test_consultation_des_details_d_une_salle) ... ok
+test_consultation_publique_de_la_liste_des_salles (test_rooms.RoomTests.test_consultation_publique_de_la_liste_des_salles) ... ok
+test_etudiant_ne_peut_pas_ajouter_de_salle (test_rooms.RoomTests.test_etudiant_ne_peut_pas_ajouter_de_salle) ... ok
+test_salle_indisponible_visible_mais_signalee (test_rooms.RoomTests.test_salle_indisponible_visible_mais_signalee) ... ok
+test_suppression_autorisee_si_seule_reservation_est_annulee (test_rooms.RoomTests.test_suppression_autorisee_si_seule_reservation_est_annulee) ... ok
+test_suppression_refusee_si_reservation_active (test_rooms.RoomTests.test_suppression_refusee_si_reservation_active) ... ok
+
+----------------------------------------------------------------------
+Ran 44 tests in 78.083s
+
+OK

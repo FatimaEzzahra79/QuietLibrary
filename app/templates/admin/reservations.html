@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import status_reservation, empty_state %}
+
+{% block title %}Gestion des réservations — QuietLibrary{% endblock %}
+{% block body_class %}page-admin{% endblock %}
+
+{% block content %}
+<section class="page-header page-header--admin">
+    <div class="container">
+        <div class="page-header__split">
+            <div>
+                <span class="eyebrow-pill eyebrow-pill--light"><i class="bi bi-shield-check" aria-hidden="true"></i> Espace administration</span>
+                <h1>Gestion des réservations</h1>
+                <p>Consultez toutes les réservations et annulez un créneau si la situation l'exige.</p>
+            </div>
+            <a class="btn btn-outline-light" href="{{ url_for('admin.rooms') }}">Gérer les salles</a>
+        </div>
+        {% include "admin/_nav.html" %}
+    </div>
+</section>
+
+<section class="section section--top-compact">
+    <div class="container">
+        <div class="panel filter-panel">
+            <form method="get" action="{{ url_for('admin.reservations') }}" class="filter-form">
+                <div>
+                    <label for="filtre-date" class="form-label">Date</label>
+                    <input type="date" class="form-control" id="filtre-date" name="date" value="{{ filtres.date or '' }}">
+                </div>
+                <div>
+                    <label for="filtre-salle" class="form-label">Salle</label>
+                    <select class="form-select" id="filtre-salle" name="salle_id">
+                        <option value="">Toutes les salles</option>
+                        {% for salle in salles %}
+                        <option value="{{ salle.id }}" {{ 'selected' if filtres.salle_id|string == salle.id|string }}>{{ salle.nom }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="filtre-statut" class="form-label">Statut</label>
+                    <select class="form-select" id="filtre-statut" name="statut">
+                        <option value="">Tous les statuts</option>
+                        <option value="confirmee" {{ 'selected' if filtres.statut == 'confirmee' }}>Confirmée</option>
+                        <option value="annulee" {{ 'selected' if filtres.statut == 'annulee' }}>Annulée</option>
+                    </select>
+                </div>
+                <div class="filter-form__actions">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-funnel" aria-hidden="true"></i> Filtrer</button>
+                    <a class="btn btn-outline-secondary" href="{{ url_for('admin.reservations') }}">Réinitialiser</a>
+                </div>
+            </form>
+        </div>
+
+        <div class="panel">
+            <div class="panel__header">
+                <div>
+                    <span class="panel__eyebrow">Registre</span>
+                    <h2>Réservations</h2>
+                </div>
+                <span class="badge-soft badge-soft--blue">{{ reservations | length }} résultat{{ 's' if reservations | length != 1 else '' }}</span>
+            </div>
+
+            {% if reservations %}
+            <div class="table-responsive">
+                <table class="table app-table align-middle admin-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Étudiant</th>
+                            <th scope="col">Salle</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Horaire</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col">Créée le</th>
+                            <th scope="col" class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for reservation in reservations %}
+                        <tr>
+                            <td>
+                                <span class="table-primary-text">{{ reservation.utilisateur_nom }}</span>
+                                <span class="table-secondary-text">{{ reservation.utilisateur_email }}</span>
+                            </td>
+                            <td>
+                                <span class="table-primary-text">{{ reservation.salle_nom }}</span>
+                                <span class="table-secondary-text">{{ reservation.salle_localisation }}</span>
+                            </td>
+                            <td>{{ reservation.date_reservation | date_fr }}</td>
+                            <td><span class="time-chip">{{ reservation.heure_debut }} – {{ reservation.heure_fin }}</span></td>
+                            <td>{{ status_reservation(reservation) }}</td>
+                            <td class="text-muted">{{ reservation.date_creation | datetime_fr }}</td>
+                            <td class="text-end">
+                                {% if reservation.is_upcoming %}
+                                <form method="post" action="{{ url_for('admin.reservation_cancel', reservation_id=reservation.id) }}"
+                                      data-confirm="Annuler la réservation de {{ reservation.utilisateur_nom }} pour la salle « {{ reservation.salle_nom }} » le {{ reservation.date_reservation | date_fr }} ?">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="next" value="{{ next_url }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Annuler</button>
+                                </form>
+                                {% elif reservation.is_confirmed %}
+                                <span class="text-muted small">Créneau passé</span>
+                                {% else %}
+                                <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            {{ empty_state('bi-calendar2-x', 'Aucune réservation trouvée', 'Aucune réservation ne correspond aux filtres sélectionnés.') }}
+            <div class="text-center">
+                <a class="btn btn-outline-primary" href="{{ url_for('admin.reservations') }}">Effacer les filtres</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Ajouter une salle' if mode == 'new' else 'Modifier une salle' }} — QuietLibrary{% endblock %}
+{% block body_class %}page-admin{% endblock %}
+
+{% block content %}
+<section class="page-header page-header--admin">
+    <div class="container">
+        <nav aria-label="Fil d'Ariane" class="breadcrumb-line breadcrumb-line--light">
+            <a href="{{ url_for('admin.dashboard') }}">Administration</a>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            <a href="{{ url_for('admin.rooms') }}">Salles</a>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            <span>{{ 'Nouvelle salle' if mode == 'new' else salle.nom }}</span>
+        </nav>
+        <div class="page-header__split">
+            <div>
+                <span class="eyebrow-pill eyebrow-pill--light"><i class="bi bi-shield-check" aria-hidden="true"></i> Espace administration</span>
+                <h1>{{ 'Ajouter une salle' if mode == 'new' else 'Modifier la salle' }}</h1>
+                <p>{{ 'Renseignez les informations de l’espace pour le proposer à la réservation.' if mode == 'new' else 'Mettez à jour les informations et la disponibilité de cet espace.' }}</p>
+            </div>
+        </div>
+        {% include "admin/_nav.html" %}
+    </div>
+</section>
+
+<section class="section section--top-compact">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-9 col-xl-8">
+                <div class="panel">
+                    <div class="panel__header panel__header--compact">
+                        <div>
+                            <span class="panel__eyebrow">Informations de la salle</span>
+                            <h2>{{ 'Nouvel espace' if mode == 'new' else salle.nom }}</h2>
+                        </div>
+                        {% if mode == 'edit' %}
+                        <span class="badge-soft {{ 'badge-soft--green' if salle.is_available else 'badge-soft--muted' }}">
+                            {{ salle.statut_libelle }}
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <form method="post" class="needs-validation" novalidate>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label for="nom" class="form-label">Nom de la salle</label>
+                                <input type="text" class="form-control" id="nom" name="nom"
+                                       value="{{ form.get('nom', '') }}" required minlength="2" maxlength="80"
+                                       placeholder="Ex. Salle Silencieuse">
+                                <div class="invalid-feedback">Le nom doit contenir entre 2 et 80 caractères.</div>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="capacite" class="form-label">Capacité maximale</label>
+                                <div class="input-group has-validation">
+                                    <input type="number" class="form-control" id="capacite" name="capacite"
+                                           value="{{ form.get('capacite', '') }}" required min="1" max="100"
+                                           inputmode="numeric" placeholder="Ex. 6">
+                                    <span class="input-group-text">places</span>
+                                    <div class="invalid-feedback">Indiquez une capacité entre 1 et 100.</div>
+                                </div>
+                            </div>
+                            <div class="col-md-8">
+                                <label for="localisation" class="form-label">Localisation</label>
+                                <input type="text" class="form-control" id="localisation" name="localisation"
+                                       value="{{ form.get('localisation', '') }}" required minlength="2" maxlength="120"
+                                       placeholder="Ex. Bâtiment A — 1er étage">
+                                <div class="invalid-feedback">Indiquez la localisation de la salle.</div>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="statut" class="form-label">Statut</label>
+                                <select class="form-select" id="statut" name="statut" required>
+                                    <option value="disponible" {{ 'selected' if form.get('statut', 'disponible') == 'disponible' }}>Disponible</option>
+                                    <option value="indisponible" {{ 'selected' if form.get('statut') == 'indisponible' }}>Indisponible</option>
+                                </select>
+                                <div class="invalid-feedback">Choisissez un statut.</div>
+                            </div>
+                            <div class="col-12">
+                                <label for="description" class="form-label">Description</label>
+                                <textarea class="form-control" id="description" name="description" rows="4"
+                                          maxlength="600" placeholder="Décrivez l'ambiance, l'équipement ou l'usage idéal de la salle.">{{ form.get('description', '') }}</textarea>
+                                <div class="form-text">600 caractères maximum. Cette description est visible par les étudiants.</div>
+                                <div class="invalid-feedback">La description ne peut pas dépasser 600 caractères.</div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <a class="btn btn-outline-secondary" href="{{ url_for('admin.rooms') }}">Annuler</a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check2" aria-hidden="true"></i>
+                                {{ 'Ajouter la salle' if mode == 'new' else 'Enregistrer les modifications' }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <p class="admin-form-hint">
+                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                    Une salle indisponible reste visible dans la liste publique mais ne peut pas être réservée.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

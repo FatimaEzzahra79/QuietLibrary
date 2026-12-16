@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Créer un compte — QuietLibrary{% endblock %}
+{% block body_class %}page-auth{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="container">
+        <div class="auth-shell auth-shell--register">
+            <aside class="auth-aside auth-aside--register">
+                <div class="auth-aside__orb auth-aside__orb--one" aria-hidden="true"></div>
+                <div class="auth-aside__orb auth-aside__orb--two" aria-hidden="true"></div>
+                <div class="auth-aside__content">
+                    <span class="auth-aside__eyebrow">Rejoindre QuietLibrary</span>
+                    <h2>Un compte,<br>tous vos espaces.</h2>
+                    <p>Réservez vos salles de travail en quelques instants et gardez une vue claire sur tous vos créneaux.</p>
+                    <ul class="auth-aside__list">
+                        <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Inscription gratuite et immédiate</li>
+                        <li><i class="bi bi-clock-history" aria-hidden="true"></i> Historique de vos réservations</li>
+                        <li><i class="bi bi-calendar-x" aria-hidden="true"></i> Annulation simple avant le début du créneau</li>
+                    </ul>
+                </div>
+                <div class="auth-aside__quote">
+                    <i class="bi bi-quote" aria-hidden="true"></i>
+                    <p>Un bon espace de travail change la façon dont on étudie.</p>
+                </div>
+            </aside>
+
+            <div class="auth-panel">
+                <div class="auth-panel__inner auth-panel__inner--wide">
+                    <a class="auth-back-link" href="{{ url_for('main.home') }}">
+                        <i class="bi bi-arrow-left" aria-hidden="true"></i> Retour à l'accueil
+                    </a>
+                    <span class="auth-panel__eyebrow">Inscription étudiante</span>
+                    <h1>Créez votre compte</h1>
+                    <p class="auth-panel__lead">Quelques informations suffisent pour réserver votre première salle.</p>
+
+                    <form method="post" action="{{ url_for('auth.register') }}" class="needs-validation auth-form" data-register-form novalidate>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <div class="mb-3">
+                            <label for="nom" class="form-label">Nom complet</label>
+                            <div class="input-icon">
+                                <i class="bi bi-person" aria-hidden="true"></i>
+                                <input type="text" class="form-control" id="nom" name="nom"
+                                       value="{{ form.get('nom', '') }}" required minlength="3" maxlength="80"
+                                       autocomplete="name" placeholder="Prénom et nom">
+                                <div class="invalid-feedback">Indiquez votre nom complet (3 caractères minimum).</div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Adresse email</label>
+                            <div class="input-icon">
+                                <i class="bi bi-envelope" aria-hidden="true"></i>
+                                <input type="email" class="form-control" id="email" name="email"
+                                       value="{{ form.get('email', '') }}" required maxlength="120"
+                                       autocomplete="email" placeholder="prenom.nom@universite.fr">
+                                <div class="invalid-feedback">Saisissez une adresse email valide.</div>
+                            </div>
+                            <div class="form-text">Cette adresse vous servira à vous connecter. Elle doit être unique.</div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-6">
+                                <label for="mot_de_passe" class="form-label">Mot de passe</label>
+                                <div class="input-icon input-icon--password">
+                                    <i class="bi bi-lock" aria-hidden="true"></i>
+                                    <input type="password" class="form-control" id="mot_de_passe" name="mot_de_passe"
+                                           required minlength="8" maxlength="128" autocomplete="new-password"
+                                           placeholder="8 caractères minimum">
+                                    <button type="button" class="password-toggle" data-password-toggle data-target="mot_de_passe" aria-label="Afficher le mot de passe">
+                                        <i class="bi bi-eye" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="invalid-feedback">8 caractères minimum, avec une lettre et un chiffre.</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label for="confirmation_mot_de_passe" class="form-label">Confirmation</label>
+                                <div class="input-icon input-icon--password">
+                                    <i class="bi bi-lock" aria-hidden="true"></i>
+                                    <input type="password" class="form-control" id="confirmation_mot_de_passe"
+                                           name="confirmation_mot_de_passe" required minlength="8" maxlength="128"
+                                           autocomplete="new-password" placeholder="Répétez le mot de passe">
+                                    <button type="button" class="password-toggle" data-password-toggle data-target="confirmation_mot_de_passe" aria-label="Afficher la confirmation">
+                                        <i class="bi bi-eye" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="invalid-feedback">Les deux mots de passe doivent être identiques.</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="password-hint mb-4">
+                            <i class="bi bi-info-circle" aria-hidden="true"></i>
+                            Le mot de passe doit contenir au moins 8 caractères, dont une lettre et un chiffre.
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100">
+                            Créer mon compte <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                        </button>
+                    </form>
+
+                    <p class="auth-switch">
+                        Vous avez déjà un compte ?
+                        <a href="{{ url_for('auth.login') }}">Se connecter</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

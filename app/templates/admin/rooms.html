@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import status_salle, empty_state %}
+
+{% block title %}Gestion des salles — QuietLibrary{% endblock %}
+{% block body_class %}page-admin{% endblock %}
+
+{% block content %}
+<section class="page-header page-header--admin">
+    <div class="container">
+        <div class="page-header__split">
+            <div>
+                <span class="eyebrow-pill eyebrow-pill--light"><i class="bi bi-shield-check" aria-hidden="true"></i> Espace administration</span>
+                <h1>Gestion des salles</h1>
+                <p>Ajoutez, modifiez ou retirez les espaces de travail proposés aux étudiants.</p>
+            </div>
+            <a class="btn btn-light" href="{{ url_for('admin.room_new') }}">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> Ajouter une salle
+            </a>
+        </div>
+        {% include "admin/_nav.html" %}
+    </div>
+</section>
+
+<section class="section section--top-compact">
+    <div class="container">
+        <div class="admin-note">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <p>Une salle ne peut être supprimée que si elle ne possède aucune réservation encore active. Pour la retirer temporairement, passez son statut à « indisponible ».</p>
+        </div>
+
+        <div class="panel">
+            <div class="panel__header">
+                <div>
+                    <span class="panel__eyebrow">Inventaire</span>
+                    <h2>Toutes les salles</h2>
+                </div>
+                <span class="badge-soft badge-soft--blue">{{ salles | length }} salle{{ 's' if salles | length != 1 else '' }}</span>
+            </div>
+
+            {% if salles %}
+            <div class="table-responsive">
+                <table class="table app-table align-middle admin-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Salle</th>
+                            <th scope="col">Localisation</th>
+                            <th scope="col">Capacité</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col">Réservations actives</th>
+                            <th scope="col" class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for salle in salles %}
+                        <tr>
+                            <td>
+                                <span class="table-primary-text">{{ salle.nom }}</span>
+                                <span class="table-secondary-text">{{ salle.description | truncate(64, True, '…') }}</span>
+                            </td>
+                            <td>{{ salle.localisation }}</td>
+                            <td><span class="capacity-chip"><i class="bi bi-people" aria-hidden="true"></i>{{ salle.capacite }}</span></td>
+                            <td>{{ status_salle(salle) }}</td>
+                            <td>
+                                {% if salle.reservations_actives %}
+                                <span class="count-pill">{{ salle.reservations_actives }}</span>
+                                {% else %}
+                                <span class="text-muted">Aucune</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-2">
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.room_edit', room_id=salle.id) }}">
+                                        <i class="bi bi-pencil" aria-hidden="true"></i> Modifier
+                                    </a>
+                                    {% if salle.reservations_actives == 0 %}
+                                    <form method="post" action="{{ url_for('admin.room_delete', room_id=salle.id) }}"
+                                          data-confirm="Supprimer définitivement la salle « {{ salle.nom }} » ? Les réservations passées ou annulées liées à cette salle seront également supprimées.">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash3" aria-hidden="true"></i> Supprimer
+                                        </button>
+                                    </form>
+                                    {% else %}
+                                    <button type="button" class="btn btn-sm btn-outline-danger" disabled
+                                            title="Suppression impossible : des réservations sont encore actives.">
+                                        <i class="bi bi-trash3" aria-hidden="true"></i> Supprimer
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            {{ empty_state('bi-door-open', 'Aucune salle enregistrée', 'Commencez par ajouter une salle pour permettre les réservations.') }}
+            <div class="text-center">
+                <a class="btn btn-primary" href="{{ url_for('admin.room_new') }}">Ajouter une salle</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

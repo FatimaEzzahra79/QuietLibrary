@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}{{ code }} — {{ title }} | QuietLibrary{% endblock %}
+{% block body_class %}page-error{% endblock %}
+
+{% block content %}
+<section class="error-section">
+    <div class="container">
+        <div class="error-card">
+            {% set icone = 'bi-shield-lock' if code == 403 else ('bi-compass' if code == 404 else ('bi-exclamation-triangle' if code >= 500 else 'bi-exclamation-circle')) %}
+            <span class="error-card__icon"><i class="bi {{ icone }}" aria-hidden="true"></i></span>
+            <span class="error-card__code">{{ code }}</span>
+            <h1>{{ title }}</h1>
+            <p>{{ message }}</p>
+            <div class="error-card__actions">
+                <a class="btn btn-primary" href="{{ url_for('main.home') }}">Retour à l'accueil</a>
+                {% if current_user %}
+                <a class="btn btn-outline-secondary" href="{{ url_for('admin.dashboard') if current_user.is_admin else url_for('student.dashboard') }}">Mon tableau de bord</a>
+                {% else %}
+                <a class="btn btn-outline-secondary" href="{{ url_for('auth.login') }}">Se connecter</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import status_reservation, empty_state %}
+
+{% block title %}Tableau de bord — QuietLibrary{% endblock %}
+{% block body_class %}page-dashboard{% endblock %}
+
+{% block content %}
+<section class="page-banner page-banner--student">
+    <div class="container">
+        <div class="page-banner__content">
+            <div>
+                <span class="eyebrow-pill eyebrow-pill--light">
+                    <i class="bi bi-calendar3" aria-hidden="true"></i>{{ aujourd_hui | date_fr }}
+                </span>
+                <h1>Bonjour, {{ current_user.nom.split(' ')[0] }}.</h1>
+                <p>Voici un aperçu de vos espaces de travail et de vos prochains créneaux.</p>
+            </div>
+            <a class="btn btn-light btn-lg" href="{{ url_for('reservations.create') }}">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> Réserver une salle
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="section section--overlap">
+    <div class="container">
+        <div class="row g-4 dashboard-stats">
+            <div class="col-6 col-xl-3">
+                <article class="stat-card">
+                    <span class="stat-card__icon"><i class="bi bi-journal-check" aria-hidden="true"></i></span>
+                    <div>
+                        <span class="stat-card__value">{{ stats.total }}</span>
+                        <span class="stat-card__label">Réservations au total</span>
+                    </div>
+                </article>
+            </div>
+            <div class="col-6 col-xl-3">
+                <article class="stat-card">
+                    <span class="stat-card__icon stat-card__icon--green"><i class="bi bi-calendar2-week" aria-hidden="true"></i></span>
+                    <div>
+                        <span class="stat-card__value">{{ stats.a_venir }}</span>
+                        <span class="stat-card__label">Créneaux à venir</span>
+                    </div>
+                </article>
+            </div>
+            <div class="col-6 col-xl-3">
+                <article class="stat-card">
+                    <span class="stat-card__icon stat-card__icon--blue"><i class="bi bi-check2-circle" aria-hidden="true"></i></span>
+                    <div>
+                        <span class="stat-card__value">{{ stats.confirmees }}</span>
+                        <span class="stat-card__label">Réservations confirmées</span>
+                    </div>
+                </article>
+            </div>
+            <div class="col-6 col-xl-3">
+                <article class="stat-card">
+                    <span class="stat-card__icon stat-card__icon--slate"><i class="bi bi-x-circle" aria-hidden="true"></i></span>
+                    <div>
+                        <span class="stat-card__value">{{ stats.annulees }}</span>
+                        <span class="stat-card__label">Réservations annulées</span>
+                    </div>
+                </article>
+            </div>
+        </div>
+
+        <div class="row g-4 mt-1">
+            <div class="col-lg-8">
+                <div class="panel h-100">
+                    <div class="panel__header">
+                        <div>
+                            <span class="panel__eyebrow">Votre planning</span>
+                            <h2>Prochaines réservations</h2>
+                        </div>
+                        <a class="panel__link" href="{{ url_for('reservations.mine') }}">Tout afficher <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                    </div>
+
+                    {% if a_venir %}
+                    <div class="table-responsive">
+                        <table class="table app-table align-middle">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Salle</th>
+                                    <th scope="col">Date</th>
+                                    <th scope="col">Horaire</th>
+                                    <th scope="col">Statut</th>
+                                    <th scope="col" class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for reservation in a_venir[:5] %}
+                                <tr>
+                                    <td>
+                                        <span class="table-primary-text">{{ reservation.salle_nom }}</span>
+                                        <span class="table-secondary-text">{{ reservation.salle_localisation }}</span>
+                                    </td>
+                                    <td>{{ reservation.date_reservation | date_fr }}</td>
+                                    <td><span class="time-chip">{{ reservation.heure_debut }} – {{ reservation.heure_fin }}</span></td>
+                                    <td>{{ status_reservation(reservation) }}</td>
+                                    <td class="text-end">
+                                        <form method="post" action="{{ url_for('reservations.cancel', reservation_id=reservation.id) }}"
+                                              data-confirm="Voulez-vous vraiment annuler la réservation de la salle « {{ reservation.salle_nom }} » le {{ reservation.date_reservation | date_fr }} ?">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Annuler</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    {{ empty_state('bi-calendar2-plus', 'Aucune réservation à venir', 'Choisissez une salle et un créneau pour organiser votre prochaine séance de travail.') }}
+                    <div class="text-center">
+                        <a class="btn btn-primary" href="{{ url_for('rooms.index') }}">Parcourir les salles</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                {% if prochaine %}
+                <article class="next-reservation">
+                    <span class="next-reservation__eyebrow"><i class="bi bi-stars" aria-hidden="true"></i> Votre prochain créneau</span>
+                    <h2>{{ prochaine.salle_nom }}</h2>
+                    <p class="next-reservation__location"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ prochaine.salle_localisation }}</p>
+                    <div class="next-reservation__date">
+                        <span>{{ prochaine.date_reservation | date_fr }}</span>
+                        <strong>{{ prochaine.heure_debut }} – {{ prochaine.heure_fin }}</strong>
+                    </div>
+                    <a class="btn btn-light w-100" href="{{ url_for('reservations.confirmation', reservation_id=prochaine.id) }}">
+                        Voir le détail <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </article>
+                {% else %}
+                <article class="next-reservation next-reservation--empty">
+                    <span class="next-reservation__eyebrow"><i class="bi bi-cup-hot" aria-hidden="true"></i> Un peu de place</span>
+                    <h2>Prêt pour une prochaine session ?</h2>
+                    <p>Vous n'avez pas encore de réservation à venir. Choisissez un espace adapté à votre travail.</p>
+                    <a class="btn btn-light w-100" href="{{ url_for('rooms.index') }}">Découvrir les salles</a>
+                </article>
+                {% endif %}
+
+                <div class="panel mt-4">
+                    <div class="panel__header panel__header--compact">
+                        <h2>Dernières activités</h2>
+                    </div>
+                    {% if historique %}
+                    <ul class="activity-list">
+                        {% for reservation in historique %}
+                        <li>
+                            <span class="activity-list__dot {{ 'is-cancelled' if reservation.is_cancelled }}"></span>
+                            <div>
+                                <strong>{{ reservation.salle_nom }}</strong>
+                                <span>{{ reservation.date_reservation | date_fr }} · {{ reservation.heure_debut }}</span>
+                            </div>
+                            {{ status_reservation(reservation) }}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="panel__empty-text">Vos réservations passées apparaîtront ici.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="section-heading section-heading--split mt-5">
+            <div>
+                <span class="section-heading__eyebrow">Accès rapide</span>
+                <h2>Salles à découvrir</h2>
+            </div>
+            <a class="btn btn-outline-primary" href="{{ url_for('rooms.index') }}">
+                Les {{ nombre_salles_disponibles }} salles disponibles
+            </a>
+        </div>
+        <div class="row g-4">
+            {% for salle in salles %}
+            <div class="col-md-6 col-xl-4">
+                {% include "partials/room_card.html" %}
+            </div>
+            {% else %}
+            <div class="col-12">
+                {{ empty_state('bi-door-closed', 'Aucune salle disponible', 'Les salles actuellement indisponibles ne peuvent pas être réservées.') }}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

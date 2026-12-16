@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import status_reservation, empty_state %}
+
+{% block title %}Administration — QuietLibrary{% endblock %}
+{% block body_class %}page-admin{% endblock %}
+
+{% block content %}
+<section class="page-header page-header--admin">
+    <div class="container">
+        <div class="page-header__split">
+            <div>
+                <span class="eyebrow-pill eyebrow-pill--light"><i class="bi bi-shield-check" aria-hidden="true"></i> Espace administration</span>
+                <h1>Vue d'ensemble</h1>
+                <p>{{ aujourd_hui | date_fr }} · Suivez l'activité de la bibliothèque et gérez les espaces de travail.</p>
+            </div>
+            <div class="page-header__actions">
+                <a class="btn btn-light" href="{{ url_for('admin.room_new') }}">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> Ajouter une salle
+                </a>
+                <a class="btn btn-outline-light" href="{{ url_for('admin.reservations') }}">
+                    Toutes les réservations
+                </a>
+            </div>
+        </div>
+        {% include "admin/_nav.html" %}
+    </div>
+</section>
+
+<section class="section section--top-compact">
+    <div class="container">
+        <div class="row g-4 dashboard-stats">
+            <div class="col-6 col-xl-3">
+                <article class="stat-card stat-card--admin">
+                    <span class="stat-card__icon"><i class="bi bi-door-open" aria-hidden="true"></i></span>
+                    <div>
+                        <span class="stat-card__value">{{ total_salles }}</span>
+                        <span class="stat-card__label">Salles au total</span>
+                        <span class="stat-card__sub">{{ salles_disponibles }} disponible{{ 's' if salles_disponibles != 1 else '' }}</span>
+                    </div>
+                </article>
+            </div>
+            <div class="col-6 col-xl-3">
+                <article class="stat-card stat-card--admin">
+                    <span class="stat-card__icon stat-card__icon--blue"><i class="bi bi-calendar2-week" aria-hidden="true"></i></span>
+                    <div>
+                        <span class="stat-card__value">{{ total_reservations }}</span>
+                        <span class="stat-card__label">Réservations au total</span>
+                        <span class="stat-card__sub">{{ reservations_confirmees }} confirmée{{ 's' if reservations_confirmees != 1 else '' }}</span>
+                    </div>
+                </article>
+            </div>
+            <div class="col-6 col-xl-3">
+                <article class="stat-card stat-card--admin">
+                    <span class="stat-card__icon stat-card__icon--green"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+                    <div>
+                        <span class="stat-card__value">{{ reservations_a_venir }}</span>
+                        <span class="stat-card__label">Créneaux à venir</span>
+                        <span class="stat-card__sub">{{ reservations_annulees }} annulée{{ 's' if reservations_annulees != 1 else '' }} au total</span>
+                    </div>
+                </article>
+            </div>
+            <div class="col-6 col-xl-3">
+                <article class="stat-card stat-card--admin">
+                    <span class="stat-card__icon stat-card__icon--slate"><i class="bi bi-people" aria-hidden="true"></i></span>
+                    <div>
+                        <span class="stat-card__value">{{ total_etudiants }}</span>
+                        <span class="stat-card__label">Étudiants inscrits</span>
+                        <span class="stat-card__sub">Comptes actifs</span>
+                    </div>
+                </article>
+            </div>
+        </div>
+
+        <div class="row g-4 mt-1">
+            <div class="col-lg-7">
+                <div class="panel h-100">
+                    <div class="panel__header">
+                        <div>
+                            <span class="panel__eyebrow">Utilisation</span>
+                            <h2>Activité des salles</h2>
+                        </div>
+                        <span class="badge-soft badge-soft--blue">Réservations confirmées</span>
+                    </div>
+                    {% if usage_salles %}
+                    <div class="usage-list">
+                        {% for ligne in usage_salles %}
+                        <div class="usage-row">
+                            <div class="usage-row__header">
+                                <div>
+                                    <strong>{{ ligne.nom }}</strong>
+                                    <span>{{ ligne.localisation }} · {{ ligne.capacite }} places</span>
+                                </div>
+                                <div class="usage-row__numbers">
+                                    <strong>{{ ligne.minutes_reservees | duree_fr }}</strong>
+                                    <span>{{ ligne.reservations_confirmees }} réservation{{ 's' if ligne.reservations_confirmees != 1 else '' }}</span>
+                                </div>
+                            </div>
+                            <div class="usage-bar" role="img" aria-label="{{ ligne.nom }} : {{ ligne.minutes_reservees }} minutes réservées">
+                                <span class="usage-bar__fill" style="width: {{ ligne.utilisation_pct }}%"></span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <p class="panel__footnote"><i class="bi bi-info-circle" aria-hidden="true"></i> Les barres comparent le volume de réservations confirmées entre les salles.</p>
+                    {% else %}
+                    {{ empty_state('bi-door-open', 'Aucune salle', 'Ajoutez une première salle pour suivre son utilisation.') }}
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="panel h-100">
+                    <div class="panel__header">
+                        <div>
+                            <span class="panel__eyebrow">Aujourd'hui</span>
+                            <h2>Réservations du jour</h2>
+                        </div>
+                        <span class="badge-soft badge-soft--muted">{{ reservations_du_jour | length }}</span>
+                    </div>
+                    {% if reservations_du_jour %}
+                    <ul class="day-schedule">
+                        {% for reservation in reservations_du_jour %}
+                        <li>
+                            <div class="day-schedule__time">
+                                <strong>{{ reservation.heure_debut }}</strong>
+                                <span>{{ reservation.heure_fin }}</span>
+                            </div>
+                            <div class="day-schedule__content">
+                                <strong>{{ reservation.salle_nom }}</strong>
+                                <span>{{ reservation.utilisateur_nom }}</span>
+                            </div>
+                            {{ status_reservation(reservation) }}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="panel__empty-text">Aucune réservation n'est prévue aujourd'hui.</p>
+                    {% endif %}
+                    <a class="panel__link mt-auto" href="{{ url_for('admin.reservations', date=aujourd_hui) }}">Gérer les réservations du jour <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel mt-4">
+            <div class="panel__header">
+                <div>
+                    <span class="panel__eyebrow">Planning</span>
+                    <h2>Prochaines réservations</h2>
+                </div>
+                <a class="panel__link" href="{{ url_for('admin.reservations') }}">Voir toutes les réservations <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            </div>
+            {% if prochaines_reservations %}
+            <div class="table-responsive">
+                <table class="table app-table align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Étudiant</th>
+                            <th scope="col">Salle</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Horaire</th>
+                            <th scope="col">Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for reservation in prochaines_reservations %}
+                        <tr>
+                            <td>
+                                <span class="table-primary-text">{{ reservation.utilisateur_nom }}</span>
+                                <span class="table-secondary-text">{{ reservation.utilisateur_email }}</span>
+                            </td>
+                            <td>
+                                <span class="table-primary-text">{{ reservation.salle_nom }}</span>
+                                <span class="table-secondary-text">{{ reservation.salle_localisation }}</span>
+                            </td>
+                            <td>{{ reservation.date_reservation | date_fr }}</td>
+                            <td><span class="time-chip">{{ reservation.heure_debut }} – {{ reservation.heure_fin }}</span></td>
+                            <td>{{ status_reservation(reservation) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="panel__empty-text">Aucune réservation à venir pour le moment.</p>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

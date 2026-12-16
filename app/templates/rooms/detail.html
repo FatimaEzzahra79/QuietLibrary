@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import room_icon, status_salle %}
+
+{% block title %}{{ salle.nom }} — QuietLibrary{% endblock %}
+{% block body_class %}page-room-detail{% endblock %}
+
+{% block content %}
+<section class="page-header page-header--compact">
+    <div class="container">
+        <nav aria-label="Fil d'Ariane" class="breadcrumb-line">
+            <a href="{{ url_for('main.home') }}">Accueil</a>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            <a href="{{ url_for('rooms.index') }}">Salles</a>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            <span>{{ salle.nom }}</span>
+        </nav>
+    </div>
+</section>
+
+<section class="section section--top-compact">
+    <div class="container">
+        <div class="row g-4 g-xl-5">
+            <div class="col-lg-8">
+                <div class="room-detail-hero room-theme-{{ (salle.id % 6) + 1 }}">
+                    <div class="room-detail-hero__top">
+                        {{ status_salle(salle) }}
+                        <span class="room-detail-hero__capacity"><i class="bi bi-people" aria-hidden="true"></i> {{ salle.capacite }} place{{ 's' if salle.capacite > 1 else '' }}</span>
+                    </div>
+                    <span class="room-detail-hero__icon">{{ room_icon(salle) }}</span>
+                    <div class="room-detail-hero__bottom">
+                        <p><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ salle.localisation }}</p>
+                        <h1>{{ salle.nom }}</h1>
+                    </div>
+                </div>
+
+                <div class="panel mt-4">
+                    <span class="panel__eyebrow">À propos de cet espace</span>
+                    <h2>Un cadre adapté à votre travail</h2>
+                    <p class="room-description">{{ salle.description }}</p>
+
+                    <div class="room-facts">
+                        <div class="room-fact">
+                            <span class="room-fact__icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+                            <div><strong>Capacité</strong><span>Jusqu'à {{ salle.capacite }} personne{{ 's' if salle.capacite > 1 else '' }}</span></div>
+                        </div>
+                        <div class="room-fact">
+                            <span class="room-fact__icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></span>
+                            <div><strong>Localisation</strong><span>{{ salle.localisation }}</span></div>
+                        </div>
+                        <div class="room-fact">
+                            <span class="room-fact__icon"><i class="bi bi-clock" aria-hidden="true"></i></span>
+                            <div><strong>Ouverture</strong><span>De {{ library_opening }} à {{ library_closing }}</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if salle.is_available %}
+                <div class="panel mt-4 availability-panel">
+                    <div class="panel__header panel__header--compact">
+                        <div>
+                            <span class="panel__eyebrow">Disponibilités</span>
+                            <h2>Vérifier un créneau</h2>
+                        </div>
+                        <span class="badge-soft badge-soft--green"><i class="bi bi-broadcast" aria-hidden="true"></i> Vérification en direct</span>
+                    </div>
+                    <p class="panel__intro">Choisissez une date pour voir les créneaux déjà réservés, puis testez l'horaire qui vous intéresse.</p>
+
+                    <div class="availability-widget"
+                         data-availability-widget
+                         data-api-url="{{ url_for('api.availability') }}"
+                         data-room-id="{{ salle.id }}"
+                         data-opening="{{ library_opening }}"
+                         data-closing="{{ library_closing }}">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-sm-4">
+                                <label for="dispo-date" class="form-label">Date</label>
+                                <input type="date" class="form-control" id="dispo-date" name="date_reservation"
+                                       data-date-input min="{{ today_iso }}" value="{{ today_iso }}" required>
+                            </div>
+                            <div class="col-6 col-sm-3">
+                                <label for="dispo-debut" class="form-label">Début</label>
+                                <input type="time" class="form-control" id="dispo-debut" name="heure_debut"
+                                       data-start-input min="{{ library_opening }}" max="{{ library_closing }}" step="900">
+                            </div>
+                            <div class="col-6 col-sm-3">
+                                <label for="dispo-fin" class="form-label">Fin</label>
+                                <input type="time" class="form-control" id="dispo-fin" name="heure_fin"
+                                       data-end-input min="{{ library_opening }}" max="{{ library_closing }}" step="900">
+                            </div>
+                            <div class="col-sm-2">
+                                <button type="button" class="btn btn-primary w-100" data-check-availability>
+                                    <i class="bi bi-search" aria-hidden="true"></i>
+                                    <span class="d-sm-none d-lg-inline">Vérifier</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="availability-result" data-availability-result role="status" aria-live="polite" hidden></div>
+
+                        <div class="booked-slots">
+                            <h3><i class="bi bi-calendar2-week" aria-hidden="true"></i> Créneaux réservés à cette date</h3>
+                            <div class="booked-slots__list" data-booked-slots aria-live="polite">
+                                <span class="text-muted">Choisissez une date pour afficher les créneaux.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="notice-card notice-card--warning mt-4">
+                    <span class="notice-card__icon"><i class="bi bi-tools" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Cette salle est indisponible</h2>
+                        <p>Elle n'est pas proposée à la réservation pour le moment. Vous pouvez consulter les autres salles disponibles.</p>
+                        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('rooms.index') }}">Voir les salles disponibles</a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="col-lg-4">
+                <aside class="booking-card sticky-lg-top">
+                    <span class="booking-card__eyebrow">Réserver cet espace</span>
+                    {% if salle.is_available %}
+                    <h2>Un créneau vous attend</h2>
+                    <p class="booking-card__lead">Sélectionnez votre date et vos horaires sur la page de réservation. La disponibilité sera vérifiée une dernière fois côté serveur.</p>
+
+                    <div class="booking-card__meta">
+                        <span><i class="bi bi-clock" aria-hidden="true"></i> {{ library_opening }} – {{ library_closing }}</span>
+                        <span><i class="bi bi-shield-check" aria-hidden="true"></i> Sans double réservation</span>
+                    </div>
+
+                    {% if current_user and current_user.is_student %}
+                    <a class="btn btn-primary btn-lg w-100" href="{{ url_for('reservations.create', salle_id=salle.id) }}">
+                        Réserver cette salle <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                    </a>
+                    {% elif current_user and current_user.is_admin %}
+                    <div class="alert alert-info app-inline-alert">
+                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                        Les administrateurs gèrent les salles et les réservations. La réservation est réservée aux étudiants.
+                    </div>
+                    <a class="btn btn-outline-primary w-100" href="{{ url_for('admin.rooms') }}">Gérer les salles</a>
+                    {% else %}
+                    <a class="btn btn-primary btn-lg w-100"
+                       href="{{ url_for('auth.login', next=url_for('reservations.create', salle_id=salle.id)) }}">
+                        Se connecter pour réserver <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                    </a>
+                    <p class="booking-card__small">Pas encore de compte ? <a href="{{ url_for('auth.register') }}">Inscrivez-vous gratuitement</a>.</p>
+                    {% endif %}
+                    {% else %}
+                    <h2>Salle indisponible</h2>
+                    <p class="booking-card__lead">Cette salle est temporairement fermée. Découvrez les autres espaces de la bibliothèque.</p>
+                    <a class="btn btn-outline-primary w-100" href="{{ url_for('rooms.index') }}">Voir les autres salles</a>
+                    {% endif %}
+
+                    <div class="booking-card__rules">
+                        <h3>Bon à savoir</h3>
+                        <ul>
+                            <li><i class="bi bi-check2" aria-hidden="true"></i> Arrivez à l'heure prévue.</li>
+                            <li><i class="bi bi-check2" aria-hidden="true"></i> Annulez avant le début du créneau si nécessaire.</li>
+                            <li><i class="bi bi-check2" aria-hidden="true"></i> Laissez la salle propre après votre passage.</li>
+                        </ul>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/availability.js') }}"></script>
+{% endblock %}

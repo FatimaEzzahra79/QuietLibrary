@@ -1,0 +1,27 @@
+{% from "partials/macros.html" import room_icon %}
+<article class="room-card h-100" data-room-search="{{ (salle.nom ~ ' ' ~ salle.localisation)|lower }}">
+    <div class="room-card__visual room-theme-{{ (salle.id % 6) + 1 }}">
+        <span class="room-card__status">
+            <span class="room-card__status-dot"></span>Disponible
+        </span>
+        <span class="room-card__icon">
+            {{ room_icon(salle) }}
+        </span>
+        <span class="room-card__capacity">
+            <i class="bi bi-people" aria-hidden="true"></i>{{ salle.capacite }} place{{ 's' if salle.capacite > 1 else '' }}
+        </span>
+    </div>
+    <div class="room-card__body">
+        <p class="room-card__location">
+            <i class="bi bi-geo-alt" aria-hidden="true"></i>{{ salle.localisation }}
+        </p>
+        <h3 class="room-card__title">{{ salle.nom }}</h3>
+        <p class="room-card__description">{{ salle.description | truncate(118, True, '…') }}</p>
+        <div class="room-card__footer">
+            <span class="room-card__hint">Idéale pour travailler au calme</span>
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('rooms.detail', room_id=salle.id) }}">
+                Découvrir <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
+            </a>
+        </div>
+    </div>
+</article>

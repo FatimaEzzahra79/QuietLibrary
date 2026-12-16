@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import empty_state %}
+
+{% block title %}QuietLibrary — Réservez votre salle d'étude{% endblock %}
+{% block body_class %}page-home{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+    <div class="hero-section__glow hero-section__glow--one" aria-hidden="true"></div>
+    <div class="hero-section__glow hero-section__glow--two" aria-hidden="true"></div>
+    <div class="container position-relative">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <span class="eyebrow-pill">
+                    <i class="bi bi-building" aria-hidden="true"></i>
+                    Bibliothèque universitaire · Espaces de travail
+                </span>
+                <h1 class="hero-title">
+                    Le calme,<br>
+                    <span class="hero-title__accent">réservé à votre réussite.</span>
+                </h1>
+                <p class="hero-lead">
+                    Trouvez la salle de travail qui vous convient, vérifiez les
+                    disponibilités et réservez votre créneau en quelques clics.
+                    Fini les doubles réservations et les déplacements inutiles.
+                </p>
+                <div class="hero-actions">
+                    <a class="btn btn-primary btn-lg" href="{{ url_for('rooms.index') }}">
+                        <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>
+                        Consulter les salles
+                    </a>
+                    {% if current_user and current_user.is_student %}
+                    <a class="btn btn-outline-secondary btn-lg" href="{{ url_for('student.dashboard') }}">
+                        Mon tableau de bord
+                    </a>
+                    {% elif current_user and current_user.is_admin %}
+                    <a class="btn btn-outline-secondary btn-lg" href="{{ url_for('admin.dashboard') }}">
+                        Espace administration
+                    </a>
+                    {% else %}
+                    <a class="btn btn-outline-secondary btn-lg" href="{{ url_for('auth.register') }}">
+                        Créer un compte
+                    </a>
+                    {% endif %}
+                </div>
+                <ul class="hero-checks">
+                    <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Créneaux vérifiés côté serveur</li>
+                    <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Annulation en un clic</li>
+                    <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Accès réservé aux étudiants</li>
+                </ul>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="hero-stage">
+                    <div class="hero-stage__pattern" aria-hidden="true"></div>
+                    <div class="hero-panel">
+                        <div class="hero-panel__header">
+                            <div>
+                                <p class="hero-panel__eyebrow">En ce moment</p>
+                                <h2>{{ total_salles_disponibles }} salle{{ 's' if total_salles_disponibles != 1 else '' }} disponible{{ 's' if total_salles_disponibles != 1 else '' }}</h2>
+                            </div>
+                        </div>
+
+                        {% if salles %}
+                        {% set salle_vedette = salles[0] %}
+                        <div class="hero-room-preview room-theme-{{ (salle_vedette.id % 6) + 1 }}">
+                            <div class="hero-room-preview__icon">
+                                <i class="bi bi-journal-bookmark" aria-hidden="true"></i>
+                            </div>
+                            <div class="hero-room-preview__content">
+                                <span class="hero-room-preview__badge"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Disponible</span>
+                                <h3>{{ salle_vedette.nom }}</h3>
+                                <p><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ salle_vedette.localisation }}</p>
+                                <p><i class="bi bi-people" aria-hidden="true"></i> Jusqu'à {{ salle_vedette.capacite }} personnes</p>
+                            </div>
+                        </div>
+                        <a class="btn btn-primary w-100 hero-panel__cta" href="{{ url_for('rooms.detail', room_id=salle_vedette.id) }}">
+                            Voir cette salle
+                            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                        </a>
+                        {% else %}
+                        <div class="hero-panel__empty">
+                            <i class="bi bi-door-closed" aria-hidden="true"></i>
+                            <p>Aucune salle n'est disponible pour le moment.</p>
+                        </div>
+                        {% endif %}
+
+                        <div class="hero-panel__hours">
+                            <i class="bi bi-clock" aria-hidden="true"></i>
+                            Réservations possibles de {{ library_opening }} à {{ library_closing }}
+                        </div>
+                    </div>
+
+                    <div class="floating-note floating-note--top">
+                        <span class="floating-note__icon"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
+                        <span><strong>Zéro conflit</strong><small>Vérification fiable des créneaux</small></span>
+                    </div>
+                    <div class="floating-note floating-note--bottom">
+                        <span class="floating-note__icon floating-note__icon--blue"><i class="bi bi-calendar2-week" aria-hidden="true"></i></span>
+                        <span><strong>Réservation rapide</strong><small>En moins d'une minute</small></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="hero-stats">
+            <div class="hero-stat">
+                <span class="hero-stat__value">{{ indicateurs.salles_disponibles }}</span>
+                <span class="hero-stat__label">Salles disponibles aujourd'hui</span>
+            </div>
+            <div class="hero-stat">
+                <span class="hero-stat__value">{{ indicateurs.reservations_confirmees }}</span>
+                <span class="hero-stat__label">Réservations confirmées au total</span>
+            </div>
+            <div class="hero-stat">
+                <span class="hero-stat__value">{{ indicateurs.etudiants }}</span>
+                <span class="hero-stat__label">Étudiants inscrits sur la plateforme</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="section-heading section-heading--center">
+            <span class="section-heading__eyebrow">Pensé pour vos études</span>
+            <h2>Réserver sans perturber votre concentration</h2>
+            <p>Une expérience simple, des règles claires et des disponibilités toujours fiables.</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <article class="feature-card">
+                    <span class="feature-card__icon"><i class="bi bi-calendar2-check" aria-hidden="true"></i></span>
+                    <h3>Réserver en trois étapes</h3>
+                    <p>Choisissez une salle, une date et un créneau. Votre réservation est enregistrée et confirmée immédiatement.</p>
+                </article>
+            </div>
+            <div class="col-md-4">
+                <article class="feature-card">
+                    <span class="feature-card__icon feature-card__icon--teal"><i class="bi bi-shield-lock" aria-hidden="true"></i></span>
+                    <h3>Aucun chevauchement</h3>
+                    <p>Les conflits sont contrôlés côté serveur et au niveau de la base de données. Deux réservations ne peuvent jamais se superposer.</p>
+                </article>
+            </div>
+            <div class="col-md-4">
+                <article class="feature-card">
+                    <span class="feature-card__icon feature-card__icon--amber"><i class="bi bi-sliders2" aria-hidden="true"></i></span>
+                    <h3>Des espaces bien gérés</h3>
+                    <p>L'administration met à jour les salles et les réservations, avec des statistiques simples sur l'utilisation des espaces.</p>
+                </article>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section section--soft">
+    <div class="container">
+        <div class="section-heading section-heading--split">
+            <div>
+                <span class="section-heading__eyebrow">Nos espaces</span>
+                <h2>Une salle pour chaque façon de travailler</h2>
+            </div>
+            <a class="btn btn-outline-primary" href="{{ url_for('rooms.index') }}">
+                Toutes les salles <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+        </div>
+
+        {% if salles %}
+        <div class="row g-4">
+            {% for salle in salles %}
+            <div class="col-md-6 col-xl-4">
+                {% include "partials/room_card.html" %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        {{ empty_state('bi-door-closed', 'Aucune salle disponible', 'Les salles seront de nouveau proposées dès leur mise à disposition.') }}
+        {% endif %}
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="section-heading section-heading--center">
+            <span class="section-heading__eyebrow">Comment ça marche</span>
+            <h2>Votre salle, en trois étapes</h2>
+        </div>
+        <div class="steps">
+            <div class="step">
+                <span class="step__number">01</span>
+                <div class="step__content">
+                    <h3>Créez votre compte</h3>
+                    <p>Une adresse email universitaire suffit pour accéder aux réservations.</p>
+                </div>
+            </div>
+            <div class="step">
+                <span class="step__number">02</span>
+                <div class="step__content">
+                    <h3>Choisissez votre créneau</h3>
+                    <p>Consultez les salles et vérifiez les disponibilités avant de valider.</p>
+                </div>
+            </div>
+            <div class="step">
+                <span class="step__number">03</span>
+                <div class="step__content">
+                    <h3>Travaillez sereinement</h3>
+                    <p>Recevez une confirmation et retrouvez toutes vos réservations au même endroit.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="cta-section">
+    <div class="container">
+        <div class="cta-banner">
+            <div>
+                <span class="cta-banner__eyebrow">Prêt à vous installer ?</span>
+                <h2>Votre prochain moment de concentration commence ici.</h2>
+                <p>Consultez les disponibilités et réservez la salle adaptée à votre travail.</p>
+            </div>
+            <div class="cta-banner__actions">
+                <a class="btn btn-light btn-lg" href="{{ url_for('rooms.index') }}">Voir les salles</a>
+                {% if not current_user %}
+                <a class="btn btn-outline-light btn-lg" href="{{ url_for('auth.register') }}">Créer un compte</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

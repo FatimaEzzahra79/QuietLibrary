@@ -1,0 +1,24 @@
+{% macro status_reservation(reservation) -%}
+<span class="status-badge {{ 'status-badge--confirmed' if reservation.is_confirmed else 'status-badge--cancelled' }}">
+    <span class="status-badge__dot"></span>{{ reservation.statut_libelle }}
+</span>
+{%- endmacro %}
+
+{% macro status_salle(salle) -%}
+<span class="status-badge {{ 'status-badge--confirmed' if salle.is_available else 'status-badge--unavailable' }}">
+    <span class="status-badge__dot"></span>{{ salle.statut_libelle }}
+</span>
+{%- endmacro %}
+
+{% macro room_icon(salle) -%}
+{% set icones = ['bi-journal-bookmark', 'bi-brightness-high', 'bi-pencil-square', 'bi-people', 'bi-headset', 'bi-pc-display'] %}
+<i class="bi {{ icones[salle.id % (icones | length)] }}" aria-hidden="true"></i>
+{%- endmacro %}
+
+{% macro empty_state(icone, titre, texte) -%}
+<div class="empty-state">
+    <span class="empty-state__icon"><i class="bi {{ icone }}" aria-hidden="true"></i></span>
+    <h3 class="empty-state__title">{{ titre }}</h3>
+    <p class="empty-state__text">{{ texte }}</p>
+</div>
+{%- endmacro %}

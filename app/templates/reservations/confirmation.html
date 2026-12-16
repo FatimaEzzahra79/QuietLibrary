@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import status_reservation %}
+
+{% block title %}Réservation confirmée — QuietLibrary{% endblock %}
+{% block body_class %}page-confirmation{% endblock %}
+
+{% block content %}
+<section class="confirmation-section">
+    <div class="container">
+        <div class="confirmation-card">
+            <div class="confirmation-card__success">
+                <span class="confirmation-card__check"><i class="bi bi-check-lg" aria-hidden="true"></i></span>
+                <span class="eyebrow-pill eyebrow-pill--light"><i class="bi bi-stars" aria-hidden="true"></i> Réservation confirmée</span>
+                <h1>Votre salle est réservée.</h1>
+                <p>Un créneau vous attend à la bibliothèque. Vous pouvez retrouver et annuler cette réservation depuis votre espace personnel.</p>
+            </div>
+
+            <div class="confirmation-card__body">
+                <div class="confirmation-reference">
+                    <span>Référence de réservation</span>
+                    <strong>QL-{{ "%05d" | format(reservation.id) }}</strong>
+                    {{ status_reservation(reservation) }}
+                </div>
+
+                <div class="confirmation-details">
+                    <div class="confirmation-detail">
+                        <span class="confirmation-detail__icon"><i class="bi bi-door-open" aria-hidden="true"></i></span>
+                        <div><span>Salle</span><strong>{{ reservation.salle_nom }}</strong></div>
+                    </div>
+                    <div class="confirmation-detail">
+                        <span class="confirmation-detail__icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></span>
+                        <div><span>Localisation</span><strong>{{ reservation.salle_localisation }}</strong></div>
+                    </div>
+                    <div class="confirmation-detail">
+                        <span class="confirmation-detail__icon"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
+                        <div><span>Date</span><strong>{{ reservation.date_reservation | date_fr }}</strong></div>
+                    </div>
+                    <div class="confirmation-detail">
+                        <span class="confirmation-detail__icon"><i class="bi bi-clock" aria-hidden="true"></i></span>
+                        <div><span>Horaire</span><strong>{{ reservation.heure_debut }} – {{ reservation.heure_fin }}</strong></div>
+                    </div>
+                    <div class="confirmation-detail">
+                        <span class="confirmation-detail__icon"><i class="bi bi-person" aria-hidden="true"></i></span>
+                        <div><span>Étudiant</span><strong>{{ reservation.utilisateur_nom }}</strong></div>
+                    </div>
+                    <div class="confirmation-detail">
+                        <span class="confirmation-detail__icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+                        <div><span>Durée</span><strong>{{ reservation.duree_minutes | duree_fr }}</strong></div>
+                    </div>
+                </div>
+
+                <div class="confirmation-note">
+                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                    <p>Pensez à annuler votre réservation depuis « Mes réservations » si vous ne pouvez plus venir, afin de libérer la salle pour d'autres étudiants.</p>
+                </div>
+
+                <div class="confirmation-actions">
+                    <a class="btn btn-primary" href="{{ url_for('reservations.mine') }}">
+                        <i class="bi bi-journal-text" aria-hidden="true"></i> Voir mes réservations
+                    </a>
+                    <a class="btn btn-outline-secondary" href="{{ url_for('rooms.index') }}">Retour aux salles</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

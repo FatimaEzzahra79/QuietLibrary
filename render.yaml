@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: quietlibrary
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 60 --access-logfile - --error-logfile -
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: FLASK_DEBUG
+        value: "0"
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      - key: AUTO_SEED_DEMO_DATA
+        value: "1"
+      - key: TRUST_PROXY_HEADERS
+        value: "1"
+    # Persistance de SQLite (offre payante uniquement) :
+    # décommentez ce bloc et remplacez plan: free par une offre payante,
+    # puis ajoutez la variable DATABASE_PATH=/var/data/quietlibrary.db.
+    # disk:
+    #   name: quietlibrary-data
+    #   mountPath: /var/data
+    #   sizeGB: 1

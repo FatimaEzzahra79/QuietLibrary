@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import status_reservation, empty_state %}
+
+{% block title %}Mes réservations — QuietLibrary{% endblock %}
+{% block body_class %}page-my-reservations{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <div class="page-header__split">
+            <div>
+                <span class="section-heading__eyebrow">Votre espace personnel</span>
+                <h1>Mes réservations</h1>
+                <p>Retrouvez vos créneaux à venir et l'historique de vos réservations de salles.</p>
+            </div>
+            <a class="btn btn-primary btn-lg" href="{{ url_for('reservations.create') }}">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> Nouvelle réservation
+            </a>
+        </div>
+
+        <div class="inline-stats">
+            <div class="inline-stat">
+                <span>{{ stats.total }}</span>
+                <small>Réservation{{ 's' if stats.total != 1 else '' }} au total</small>
+            </div>
+            <div class="inline-stat">
+                <span>{{ stats.a_venir }}</span>
+                <small>Créneau{{ 'x' if stats.a_venir != 1 else '' }} à venir</small>
+            </div>
+            <div class="inline-stat">
+                <span>{{ stats.confirmees }}</span>
+                <small>Confirmée{{ 's' if stats.confirmees != 1 else '' }}</small>
+            </div>
+            <div class="inline-stat">
+                <span>{{ stats.annulees }}</span>
+                <small>Annulée{{ 's' if stats.annulees != 1 else '' }}</small>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section section--top-compact">
+    <div class="container">
+        <div class="panel">
+            <div class="panel__header">
+                <div>
+                    <span class="panel__eyebrow">À venir</span>
+                    <h2>Vos prochains créneaux</h2>
+                </div>
+                <span class="badge-soft badge-soft--green">{{ a_venir | length }} réservation{{ 's' if a_venir | length != 1 else '' }}</span>
+            </div>
+
+            {% if a_venir %}
+            <div class="table-responsive">
+                <table class="table app-table align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Salle</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Horaire</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col" class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for reservation in a_venir %}
+                        <tr>
+                            <td>
+                                <span class="table-primary-text">{{ reservation.salle_nom }}</span>
+                                <span class="table-secondary-text">{{ reservation.salle_localisation }}</span>
+                            </td>
+                            <td>{{ reservation.date_reservation | date_fr }}</td>
+                            <td><span class="time-chip">{{ reservation.heure_debut }} – {{ reservation.heure_fin }}</span></td>
+                            <td>{{ status_reservation(reservation) }}</td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-2">
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('reservations.confirmation', reservation_id=reservation.id) }}">Détail</a>
+                                    <form method="post" action="{{ url_for('reservations.cancel', reservation_id=reservation.id) }}"
+                                          data-confirm="Voulez-vous vraiment annuler la réservation de la salle « {{ reservation.salle_nom }} » le {{ reservation.date_reservation | date_fr }} de {{ reservation.heure_debut }} à {{ reservation.heure_fin }} ?">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Annuler</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            {{ empty_state('bi-calendar2-plus', 'Aucune réservation à venir', 'Réservez une salle pour préparer votre prochaine session de travail.') }}
+            <div class="text-center">
+                <a class="btn btn-primary" href="{{ url_for('rooms.index') }}">Découvrir les salles</a>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="panel mt-4">
+            <div class="panel__header">
+                <div>
+                    <span class="panel__eyebrow">Historique</span>
+                    <h2>Réservations passées et annulées</h2>
+                </div>
+                <span class="badge-soft badge-soft--muted">{{ historique | length }} entrée{{ 's' if historique | length != 1 else '' }}</span>
+            </div>
+
+            {% if historique %}
+            <div class="table-responsive">
+                <table class="table app-table align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Salle</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Horaire</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col" class="text-end">Détail</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for reservation in historique %}
+                        <tr>
+                            <td>
+                                <span class="table-primary-text">{{ reservation.salle_nom }}</span>
+                                <span class="table-secondary-text">{{ reservation.salle_localisation }}</span>
+                            </td>
+                            <td>{{ reservation.date_reservation | date_fr }}</td>
+                            <td><span class="time-chip">{{ reservation.heure_debut }} – {{ reservation.heure_fin }}</span></td>
+                            <td>{{ status_reservation(reservation) }}</td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-link" href="{{ url_for('reservations.confirmation', reservation_id=reservation.id) }}">Consulter</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="panel__empty-text">Votre historique apparaîtra ici après votre première réservation.</p>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}
