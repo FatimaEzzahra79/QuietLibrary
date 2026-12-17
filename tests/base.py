@@ -36,6 +36,7 @@ class QuietLibraryTestCase(unittest.TestCase):
                 "DATABASE": self.database_path,
                 "AUTO_SEED_DEMO_DATA": False,
                 "CSRF_ENABLED": False,
+                "LOG_LEVEL": "ERROR",
                 "SECRET_KEY": "secret-de-test-quietlibrary",
             }
         )

@@ -81,7 +81,7 @@ navigation qui se replie correctement sur les largeurs plus faibles.
 
 ### 3.4 Des tests qui ont servi
 
-Les 44 tests ne sont pas décoratifs. Plusieurs décisions ont été validées ou
+Les 73 tests ne sont pas décoratifs. Plusieurs décisions ont été validées ou
 corrigées grâce à eux :
 
 - la vérification du hachage des mots de passe ;
@@ -90,7 +90,11 @@ corrigées grâce à eux :
 - la libération du créneau après annulation ;
 - l'impossibilité d'annuler la réservation d'un autre étudiant ;
 - le blocage d'une insertion SQL directe en chevauchement ;
-- le comportement de l'API avec des paramètres invalides.
+- le comportement de l'API avec des paramètres invalides ;
+- le verrouillage après cinq échecs de connexion et sa remise à zéro après succès ;
+- le changement de mot de passe et la réinitialisation d'un étudiant par l'admin ;
+- la cohérence et l'intégrité des sauvegardes SQLite ;
+- la présence des en-têtes de sécurité et l'absence de toute ressource CDN.
 
 ### 3.5 Une documentation produite en continu
 
@@ -114,7 +118,10 @@ PostgreSQL imposent de :
 
 La difficulté principale n'est pas le SQL, mais la **cohérence du moment** :
 entre la vérification et l'insertion, une autre requête pourrait passer. La
-transaction immédiate résout ce problème pour le prototype.
+transaction immédiate résout ce problème pour le prototype. Le mode **WAL** et
+`synchronous = NORMAL`, activés sur les bases fichier, réduisent ensuite les
+blocages entre lectures et écritures, tandis que `busy_timeout` laisse aux
+écritures concurrentes le temps d'attendre leur tour.
 
 ### 4.2 Les dates et les heures
 
@@ -214,13 +221,18 @@ et du SQL. En contrepartie, le code est plus verbeux et les migrations doivent
 être gérées manuellement. Pour un projet plus gros, un ORM ou un query builder
 serait sans doute plus productif.
 
-### 5.4 Bootstrap et ressources CDN
+### 5.4 Bootstrap et ressources locales
 
 Bootstrap accélère la construction d'une interface responsive et professionnelle.
-Les polices et icônes via CDN donnent un rendu soigné sans alourdir le dépôt.
-Le compromis est une dépendance réseau : sans Internet, l'application reste
-fonctionnelle mais la typographie et les icônes peuvent être dégradées. Une
-version de production hébergerait ces ressources localement.
+Dans cette version, Bootstrap 5.3.3, Bootstrap Icons 1.11.3 et les polices Inter
+et Sora (sous-ensembles latin et latin-ext) sont **hébergés localement** dans
+`app/static/vendor/` et `app/static/fonts/`, avec leurs licences MIT et OFL.
+
+Le compromis est un dépôt un peu plus lourd (environ 0,6 Mo de ressources), mais
+l'application ne dépend plus d'un CDN : elle s'affiche correctement hors ligne,
+ne révèle pas les visites à des tiers et permet une CSP stricte limitée à
+`'self'`. Les mises à jour de Bootstrap ou des polices deviennent en revanche
+manuelles.
 
 ### 5.5 Suppression en cascade des réservations
 
@@ -236,29 +248,40 @@ conserver les réservations avec une clé nullable.
    formulaires plus structurés.
 2. **Mettre en place des migrations** (Flask-Migrate/Alembic) au lieu de recréer
    le schéma avec `executescript`.
-3. **Ajouter des emails transactionnels** de confirmation et de rappel.
+3. **Ajouter des emails transactionnels** de confirmation, de rappel et de
+   réinitialisation en libre-service.
 4. **Paginer** les listes d'administration et ajouter une recherche côté serveur.
-5. **Écrire davantage de tests d'interface** avec Playwright ou Selenium.
-6. **Externaliser la configuration** dans un fichier `.env` chargé au démarrage.
-7. **Héberger Bootstrap et les polices localement** pour un fonctionnement hors
-   ligne.
-8. **Ajouter un audit d'accessibilité** et tester avec un lecteur d'écran.
-9. **Prévoir une gestion des comptes administrateurs** depuis l'interface, plutôt
+5. **Écrire des tests de bout en bout** avec Playwright ou Selenium, en plus de la
+   suite HTTP actuelle.
+6. **Prévoir un stockage partagé du limiteur de tentatives** (Redis ou table
+   SQLite) dès que l'application tourne sur plusieurs processus.
+7. **Ajouter un audit WCAG complet** avec lecteur d'écran, au-delà du contrôle
+   automatique de base fourni.
+8. **Prévoir une gestion des comptes administrateurs** depuis l'interface, plutôt
    que de les créer uniquement par le seed.
+9. **Planifier les sauvegardes et tester une restauration complète** de manière
+   régulière, pas seulement la création et l'intégrité de la copie.
 10. **Utiliser PostgreSQL** si l'application doit supporter une charge réelle.
 
 ## 7. Limites du prototype
 
 - Pas d'email ni de notification.
-- Pas de réinitialisation de mot de passe.
+- Pas de réinitialisation en libre-service par email : un administrateur peut
+  réinitialiser le mot de passe d'un étudiant, et l'étudiant connecté peut le
+  changer, mais l'oubli complet sans contact admin n'est pas géré.
+- Limitation de connexion en mémoire du processus unique : insuffisante pour un
+  déploiement multi-processus ou multi-serveurs.
 - Pas de gestion de plusieurs bibliothèques.
 - Pas de réservation récurrente ni de liste d'attente.
 - Pas de pagination des grandes listes.
-- Pas de journal d'audit des actions administratives.
-- Pas de tests de charge ni de tests de sécurité intrusifs.
+- Pas de journal d'audit dédié des actions administratives (les journaux
+  applicatifs tracent connexions, réinitialisations et erreurs).
+- Pas de tests de bout en bout dans un navigateur, ni d'audit WCAG complet, ni
+  de tests de sécurité intrusifs.
+- Sauvegardes outillées mais non planifiées automatiquement dans le code.
 - Suppression des réservations historiques lors de la suppression d'une salle.
-- Dépendance aux CDN pour le rendu visuel complet.
-- Serveur de développement Flask, non destiné à la production.
+- Les performances de l'offre gratuite PythonAnywhere (CPU partagé, démarrage à
+  froid, renouvellement mensuel) limitent l'usage à une démonstration.
 
 Ces limites sont explicites dans le README et le cahier des charges. Elles ne
 remettent pas en cause le fonctionnement du prototype dans son périmètre.
@@ -267,20 +290,20 @@ remettent pas en cause le fonctionnement du prototype dans son périmètre.
 
 ### Court terme
 
-- Emails de confirmation et de rappel.
-- Réinitialisation du mot de passe.
+- Emails de confirmation, de rappel et de réinitialisation en libre-service.
 - Pagination et recherche serveur.
-- Hébergement local des ressources front-end.
+- Planification des sauvegardes et exercice de restauration documenté.
 - Gestion des comptes administrateurs.
+- Audit WCAG complet et tests navigateur.
 
 ### Moyen terme
 
 - Migration vers PostgreSQL.
 - Migrations de schéma versionnées.
+- Stockage partagé de la limitation de débit (Redis/SQLite).
 - File d'attente pour les créneaux complets.
 - Export CSV des réservations.
-- Journal d'audit.
-- Limitation de débit sur la connexion.
+- Journal d'audit dédié.
 
 ### Long terme
 
@@ -288,7 +311,7 @@ remettent pas en cause le fonctionnement du prototype dans son périmètre.
 - Application mobile ou PWA.
 - Synchronisation d'agenda (ICS).
 - Tableau de bord analytique avancé.
-- Déploiement conteneurisé avec supervision et sauvegardes.
+- Déploiement conteneurisé avec supervision et sauvegardes automatisées.
 
 ## 9. Apprentissages personnels
 
@@ -316,14 +339,16 @@ la base**. L'interface guide l'utilisateur ; elle ne garantit rien à elle seule
 
 QuietLibrary atteint les objectifs fixés : une application web complète, une
 interface soignée, une séparation stricte des couches, une protection réelle
-contre les doubles réservations, 44 tests au vert et une documentation
-académique exploitable.
+contre les doubles réservations, **73 tests au vert**, une intégration continue,
+un déploiement HTTPS en ligne sur PythonAnywhere et une documentation académique
+exploitable.
 
-Le prototype reste volontairement limité à un périmètre maîtrisé. Les pistes
-d'évolution sont identifiées et l'architecture permet de les accueillir sans
-refonte majeure. Ce projet constitue une base solide pour une version de
-production, à condition d'ajouter les briques d'exploitation, de sécurité et
-d'accessibilité qui dépassent le cadre académique.
+Le prototype reste volontairement limité à un périmètre maîtrisé. Les briques
+d'exploitation (sauvegardes vérifiées, sonde `/healthz`, journaux rotatifs,
+en-têtes de sécurité, limitation des tentatives de connexion, ressources locales)
+sont désormais en place, et les pistes restantes — emails en libre-service,
+stockage partagé du limiteur, tests navigateur, audit WCAG complet, PostgreSQL —
+sont identifiées. L'architecture permet de les accueillir sans refonte majeure.
 
 Les diagrammes UML (cas d'utilisation, classes, séquence) ne sont pas inclus dans
 ce livrable, conformément à la consigne : ils seront réalisés séparément pour la

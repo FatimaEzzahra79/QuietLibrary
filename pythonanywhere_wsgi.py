@@ -43,6 +43,7 @@ os.environ["SESSION_COOKIE_SECURE"] = "1"
 os.environ["TRUST_PROXY_HEADERS"] = "0"
 os.environ["CSRF_ENABLED"] = "1"
 os.environ.setdefault("AUTO_SEED_DEMO_DATA", "1")
+os.environ.setdefault("TRUSTED_HOSTS", "quietlibrary.pythonanywhere.com")
 os.environ.setdefault("LIBRARY_OPENING_TIME", "08:00")
 os.environ.setdefault("LIBRARY_CLOSING_TIME", "20:00")
 

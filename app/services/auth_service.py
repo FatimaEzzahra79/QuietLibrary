@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import secrets
 import sqlite3
+import string
 from typing import Any, Mapping
 
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -10,7 +12,11 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from app.models.exceptions import AuthenticationError, NotFoundError, ValidationError
 from app.models.user import ROLE_ETUDIANT, User
 from app.repositories import user_repository
-from app.validators import validate_login, validate_registration
+from app.validators import (
+    validate_login,
+    validate_password_change,
+    validate_registration,
+)
 from database.database import transaction
 
 
@@ -64,6 +70,53 @@ def get_user(user_id: int) -> User:
     if user is None:
         raise NotFoundError("Utilisateur introuvable.")
     return user
+
+
+def change_password(user_id: int, form: Mapping[str, Any]) -> User:
+    """Vérifie le mot de passe actuel puis enregistre le nouveau."""
+    data = validate_password_change(form)
+    user = get_user(user_id)
+    if not check_password_hash(
+        user.mot_de_passe, data["mot_de_passe_actuel"]
+    ):
+        raise AuthenticationError("Le mot de passe actuel est incorrect.")
+
+    with transaction() as connection:
+        updated = user_repository.update_password(
+            user_id,
+            generate_password_hash(data["nouveau_mot_de_passe"]),
+            connection,
+        )
+    if not updated:  # pragma: no cover - défense en profondeur
+        raise NotFoundError("Utilisateur introuvable.")
+    return get_user(user_id)
+
+
+def _generate_temporary_password(length: int = 12) -> str:
+    letters = string.ascii_letters
+    digits = string.digits
+    core = "".join(
+        secrets.choice(letters + digits) for _ in range(max(0, length - 2))
+    )
+    return secrets.choice(letters) + secrets.choice(digits) + core
+
+
+def reset_password(user_id: int) -> tuple[User, str]:
+    """Réinitialise le mot de passe d'un étudiant et retourne le temporaire."""
+    user = get_user(user_id)
+    if not user.is_student:
+        raise NotFoundError("Étudiant introuvable.")
+
+    temporary_password = _generate_temporary_password()
+    with transaction() as connection:
+        updated = user_repository.update_password(
+            user_id,
+            generate_password_hash(temporary_password),
+            connection,
+        )
+    if not updated:  # pragma: no cover - défense en profondeur
+        raise NotFoundError("Étudiant introuvable.")
+    return user, temporary_password
 
 
 def list_students() -> list[User]:

@@ -20,6 +20,9 @@
                 <a class="btn btn-outline-light" href="{{ url_for('admin.reservations') }}">
                     Toutes les réservations
                 </a>
+                <a class="btn btn-outline-light" href="{{ url_for('admin.download_backup') }}" title="Télécharger une sauvegarde de la base">
+                    <i class="bi bi-download" aria-hidden="true"></i> Sauvegarde
+                </a>
             </div>
         </div>
         {% include "admin/_nav.html" %}

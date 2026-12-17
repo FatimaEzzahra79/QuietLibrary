@@ -1,3 +1,13 @@
+test_admin_ne_peut_pas_reinitialiser_un_administrateur (test_accounts.AdminPasswordResetTests.test_admin_ne_peut_pas_reinitialiser_un_administrateur) ... ok
+test_admin_reinitialise_et_affiche_un_mot_de_passe_temporaire (test_accounts.AdminPasswordResetTests.test_admin_reinitialise_et_affiche_un_mot_de_passe_temporaire) ... ok
+test_etudiant_ne_peut_pas_reinitialiser_un_compte (test_accounts.AdminPasswordResetTests.test_etudiant_ne_peut_pas_reinitialiser_un_compte) ... ok
+test_changement_valide_deconnecte_et_applique_le_nouveau_mot_de_passe (test_accounts.PasswordChangeTests.test_changement_valide_deconnecte_et_applique_le_nouveau_mot_de_passe) ... ok
+test_confirmation_differente_refusee (test_accounts.PasswordChangeTests.test_confirmation_differente_refusee) ... ok
+test_mot_de_passe_actuel_incorrect_refuse (test_accounts.PasswordChangeTests.test_mot_de_passe_actuel_incorrect_refuse) ... ok
+test_nouveau_mot_de_passe_identique_a_l_actuel_refuse (test_accounts.PasswordChangeTests.test_nouveau_mot_de_passe_identique_a_l_actuel_refuse) ... ok
+test_nouveau_mot_de_passe_trop_simple_refuse (test_accounts.PasswordChangeTests.test_nouveau_mot_de_passe_trop_simple_refuse) ... ok
+test_page_accessible_une_fois_connecte (test_accounts.PasswordChangeTests.test_page_accessible_une_fois_connecte) ... ok
+test_visiteur_redirige_vers_la_connexion (test_accounts.PasswordChangeTests.test_visiteur_redirige_vers_la_connexion) ... ok
 test_administrateur_accede_a_son_tableau_de_bord (test_auth.AuthenticationTests.test_administrateur_accede_a_son_tableau_de_bord) ... ok
 test_administrateur_ne_peut_pas_acceder_aux_pages_etudiantes (test_auth.AuthenticationTests.test_administrateur_ne_peut_pas_acceder_aux_pages_etudiantes) ... ok
 test_connexion_refusee_avec_mauvais_mot_de_passe (test_auth.AuthenticationTests.test_connexion_refusee_avec_mauvais_mot_de_passe) ... ok
@@ -10,6 +20,15 @@ test_inscription_refusee_si_mots_de_passe_differents (test_auth.AuthenticationTe
 test_inscription_valide_cree_un_compte_et_hash_le_mot_de_passe (test_auth.AuthenticationTests.test_inscription_valide_cree_un_compte_et_hash_le_mot_de_passe) ... ok
 test_post_sans_jeton_csrf_est_rejete (test_auth.AuthenticationTests.test_post_sans_jeton_csrf_est_rejete) ... ok
 test_visiteur_redirige_vers_la_connexion_pour_reserver (test_auth.AuthenticationTests.test_visiteur_redirige_vers_la_connexion_pour_reserver) ... ok
+test_admin_telecharge_une_base_sqlite_valide (test_operations.AdminBackupDownloadTests.test_admin_telecharge_une_base_sqlite_valide) ... ok
+test_etudiant_interdit (test_operations.AdminBackupDownloadTests.test_etudiant_interdit) ... ok
+test_visiteur_redirige_vers_la_connexion (test_operations.AdminBackupDownloadTests.test_visiteur_redirige_vers_la_connexion) ... ok
+test_base_en_mode_wal (test_operations.BackupTests.test_base_en_mode_wal) ... ok
+test_commande_cli_cree_une_sauvegarde (test_operations.BackupTests.test_commande_cli_cree_une_sauvegarde) ... ok
+test_commande_cli_retourne_une_erreur_si_base_absente (test_operations.BackupTests.test_commande_cli_retourne_une_erreur_si_base_absente) ... ok
+test_retention_supprime_les_plus_anciennes (test_operations.BackupTests.test_retention_supprime_les_plus_anciennes) ... ok
+test_sauvegarde_complete_et_verifiee (test_operations.BackupTests.test_sauvegarde_complete_et_verifiee) ... ok
+test_sauvegarde_refuse_une_base_absente (test_operations.BackupTests.test_sauvegarde_refuse_une_base_absente) ... ok
 test_administrateur_annule_une_reservation (test_reservations.ReservationTests.test_administrateur_annule_une_reservation) ... ok
 test_administrateur_consulte_toutes_les_reservations (test_reservations.ReservationTests.test_administrateur_consulte_toutes_les_reservations) ... ok
 test_annulation_libere_le_creneau (test_reservations.ReservationTests.test_annulation_libere_le_creneau) ... ok
@@ -43,8 +62,18 @@ test_etudiant_ne_peut_pas_ajouter_de_salle (test_rooms.RoomTests.test_etudiant_n
 test_salle_indisponible_visible_mais_signalee (test_rooms.RoomTests.test_salle_indisponible_visible_mais_signalee) ... ok
 test_suppression_autorisee_si_seule_reservation_est_annulee (test_rooms.RoomTests.test_suppression_autorisee_si_seule_reservation_est_annulee) ... ok
 test_suppression_refusee_si_reservation_active (test_rooms.RoomTests.test_suppression_refusee_si_reservation_active) ... ok
+test_blocage_apres_cinq_tentatives_echouees (test_security.LoginRateLimiterTests.test_blocage_apres_cinq_tentatives_echouees) ... ok
+test_connexion_reussie_reinitialise_le_compteur (test_security.LoginRateLimiterTests.test_connexion_reussie_reinitialise_le_compteur) ... ok
+test_limiteur_unitaire_expiration (test_security.LoginRateLimiterTests.test_limiteur_unitaire_expiration) ... ok
+test_aucune_ressource_cdn_et_assets_locaux_servis (test_security.SecurityHeadersTests.test_aucune_ressource_cdn_et_assets_locaux_servis) ... ok
+test_entetes_de_securite_presents (test_security.SecurityHeadersTests.test_entetes_de_securite_presents) ... ok
+test_hotes_autorises (test_security.SecurityHeadersTests.test_hotes_autorises) ... ok
+test_hsts_uniquement_en_production_https (test_security.SecurityHeadersTests.test_hsts_uniquement_en_production_https) ... ok
+test_page_404_conserve_le_gabarit_et_le_pied_de_page (test_security.SecurityHeadersTests.test_page_404_conserve_le_gabarit_et_le_pied_de_page) ... ok
+test_sonde_de_sante (test_security.SecurityHeadersTests.test_sonde_de_sante) ... ok
+test_structure_accessibilite_de_base (test_security.SecurityHeadersTests.test_structure_accessibilite_de_base) ... ok
 
 ----------------------------------------------------------------------
-Ran 44 tests in 78.083s
+Ran 73 tests in 53.298s
 
 OK

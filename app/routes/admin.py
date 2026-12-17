@@ -2,12 +2,19 @@
 
 from __future__ import annotations
 
+import shutil
+import tempfile
+from pathlib import Path
+
 from flask import (
     Blueprint,
+    current_app,
     flash,
+    g,
     redirect,
     render_template,
     request,
+    send_file,
     url_for,
 )
 
@@ -21,6 +28,7 @@ from app.services import (
     stats_service,
 )
 from app.utils import safe_redirect_target
+from database.backup import create_backup
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -159,3 +167,56 @@ def students():
         "admin/students.html",
         etudiants=etudiants,
     )
+
+
+@bp.post("/etudiants/<int:user_id>/reinitialiser")
+@admin_required
+def reset_student_password(user_id: int):
+    """Réinitialise le mot de passe d'un étudiant (sans envoi d'email)."""
+    try:
+        etudiant, temporary_password = auth_service.reset_password(user_id)
+    except NotFoundError as error:
+        flash_error(error)
+    else:
+        current_app.logger.warning(
+            "Mot de passe réinitialisé pour %s par %s",
+            etudiant.email,
+            g.user.email,
+        )
+        flash(
+            f"Mot de passe réinitialisé pour {etudiant.nom} "
+            f"({etudiant.email}). Mot de passe temporaire : "
+            f"{temporary_password} — communiquez-le à l'étudiant, qui devra "
+            "le changer après sa connexion.",
+            "warning",
+        )
+    return redirect(url_for("admin.students"))
+
+
+@bp.get("/sauvegarde")
+@admin_required
+def download_backup():
+    """Télécharge une copie cohérente de la base SQLite (admin uniquement)."""
+    source = Path(current_app.config["DATABASE"])
+    temp_dir = Path(tempfile.mkdtemp(prefix="quietlibrary-backup-"))
+    try:
+        target = create_backup(source, temp_dir, keep=0)
+    except Exception as error:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        current_app.logger.exception("Échec de la sauvegarde manuelle")
+        flash(f"La sauvegarde a échoué : {error}", "danger")
+        return redirect(url_for("admin.dashboard"))
+
+    current_app.logger.info(
+        "Sauvegarde téléchargée par %s", g.user.email
+    )
+    response = send_file(
+        target,
+        as_attachment=True,
+        download_name=target.name,
+        mimetype="application/vnd.sqlite3",
+    )
+    response.call_on_close(
+        lambda: shutil.rmtree(temp_dir, ignore_errors=True)
+    )
+    return response

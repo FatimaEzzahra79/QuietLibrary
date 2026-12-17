@@ -40,6 +40,19 @@ def get_by_id(
     return User.from_row(row) if row else None
 
 
+def update_password(
+    user_id: int,
+    mot_de_passe_hash: str,
+    connection: sqlite3.Connection | None = None,
+) -> bool:
+    """Met à jour le hash du mot de passe et indique si la ligne existe."""
+    cursor = _connection(connection).execute(
+        "UPDATE utilisateurs SET mot_de_passe = ? WHERE id = ?",
+        (mot_de_passe_hash, user_id),
+    )
+    return cursor.rowcount > 0
+
+
 def get_by_email(
     email: str,
     connection: sqlite3.Connection | None = None,

@@ -48,6 +48,7 @@
                             <th scope="col">Inscription</th>
                             <th scope="col">Réservations</th>
                             <th scope="col">Dernière réservation</th>
+                            <th scope="col">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -68,6 +69,14 @@
                                 {% else %}
                                 <span class="text-muted">Aucune réservation</span>
                                 {% endif %}
+                            </td>
+                            <td>
+                                <form method="post" action="{{ url_for('admin.reset_student_password', user_id=etudiant.id) }}" class="d-inline" data-confirm="Réinitialiser le mot de passe de {{ etudiant.nom }} ? Un mot de passe temporaire sera affiché.">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Réinitialiser le mot de passe">
+                                        <i class="bi bi-key" aria-hidden="true"></i> Réinitialiser
+                                    </button>
+                                </form>
                             </td>
                         </tr>
                         {% endfor %}

@@ -196,11 +196,21 @@ Le bouton « Réinitialiser » retire tous les filtres.
 Le statut passe à « Annulée » et le créneau est libéré. Une réservation déjà
 commencée ne peut pas être annulée.
 
-### 3.4 Consulter les étudiants
+### 3.4 Consulter les étudiants et réinitialiser un mot de passe
 
 Le menu « Étudiants » affiche le nom, l'email, la date d'inscription et le nombre
 de réservations de chaque compte étudiant. Les administrateurs ne figurent pas
 dans cette liste.
+
+La colonne « Actions » permet de **réinitialiser le mot de passe** d'un étudiant
+(avec confirmation). Un mot de passe temporaire s'affiche une seule fois dans un
+message : le communiquer à l'étudiant, qui pourra le remplacer après connexion.
+
+### 3.5 Sauvegarder la base
+
+Sur le tableau de bord administrateur, le bouton « Sauvegarde » (ou l'URL
+`/admin/sauvegarde`) télécharge une copie cohérente et vérifiée de la base SQLite.
+En ligne de commande, voir `python -m database.backup` dans le README.
 
 ---
 
@@ -228,8 +238,18 @@ Cette commande réinitialise les données de démonstration avec des dates relat
 
 ### J'ai oublié mon mot de passe
 
-La réinitialisation par email n'est pas implémentée dans cette version. Utiliser
-un compte de démonstration ou recréer un compte étudiant avec un autre email.
+La réinitialisation en libre-service par email n'est pas implémentée. Si l'on est
+encore connecté, utiliser le menu utilisateur → « Changer mon mot de passe »
+(ou `/compte/mot-de-passe`). Sinon, demander à un administrateur de réinitialiser
+le mot de passe depuis `/admin/etudiants` : un mot de passe temporaire s'affiche
+une seule fois. Un étudiant peut aussi recréer un compte avec un autre email.
+
+### Pourquoi ma connexion est-elle bloquée ?
+
+Après 5 échecs sur un même compte (ou 20 échecs depuis la même adresse IP) en
+15 minutes, la connexion est temporairement verrouillée pendant 15 minutes
+(réponse « Trop de tentatives de connexion »). Attendre le délai indiqué puis
+réessayer avec le bon mot de passe. Ces seuils sont configurables côté serveur.
 
 ### Puis-je réserver plusieurs créneaux le même jour ?
 
@@ -247,8 +267,9 @@ Non. La confirmation est affichée dans l'application. L'envoi d'emails est une
 
 ### Puis-je utiliser l'application sans Internet ?
 
-Le cœur de l'application fonctionne, mais Bootstrap, les icônes et les polices
-sont chargés par CDN. Sans connexion, le rendu peut être dégradé.
+Oui pour un déploiement local : Bootstrap, les icônes et les polices sont servis
+localement par l'application (`app/static/`), sans CDN. Le site en ligne reste
+évidemment accessible via Internet.
 
 ### Comment changer les horaires d'ouverture ?
 
@@ -272,13 +293,16 @@ réinsérées si `AUTO_SEED_DEMO_DATA` est actif.
 | Salles | `/salles` |
 | Connexion | `/connexion` |
 | Inscription | `/inscription` |
+| Changer mon mot de passe | `/compte/mot-de-passe` |
+| État du service (JSON) | `/healthz` |
 | Tableau de bord étudiant | `/tableau-de-bord` |
 | Nouvelle réservation | `/reservations/nouvelle` |
 | Mes réservations | `/mes-reservations` |
 | Administration | `/admin` |
 | Gestion des salles | `/admin/salles` |
 | Gestion des réservations | `/admin/reservations` |
-| Étudiants | `/admin/etudiants` |
+| Étudiants et réinitialisation | `/admin/etudiants` |
+| Sauvegarde (admin) | `/admin/sauvegarde` |
 
 ---
 

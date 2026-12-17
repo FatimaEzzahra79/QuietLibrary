@@ -236,7 +236,7 @@ et finaliser la documentation et la qualité.
 ### Livrable
 
 L'application complète, avec un espace administrateur distinct, des statistiques
-issues de la base, une suite de 44 tests au vert et l'ensemble des documents
+issues de la base, une suite de 73 tests au vert et l'ensemble des documents
 académiques.
 
 ### Démonstration
@@ -273,7 +273,7 @@ académiques.
 |---|---|---|---|
 | Chevauchement mal géré | Moyenne | Critique | Transactions, triggers, tests dédiés |
 | Périmètre qui s'élargit | Moyenne | Moyen | MoSCoW, backlog fermé, exclusions explicites |
-| Ressources CDN indisponibles | Faible | Faible | Fonctionnement applicatif indépendant, fallback visuel simple |
+| Ressources front-end indisponibles | Faible | Faible | Bootstrap, icônes et polices hébergés localement dans `app/static/` |
 | Tests qui touchent la base réelle | Moyenne | Élevé | Base temporaire par test, seed désactivé |
 | Dates de démonstration obsolètes | Moyenne | Faible | Seed calculé relativement à la date du jour |
 | Temps insuffisant pour la documentation | Moyenne | Moyen | Documentation traitée comme un récit du backlog |
@@ -282,7 +282,7 @@ académiques.
 ## 8. Indicateurs de réussite
 
 - Tous les récits Must et Should sont terminés.
-- Les 44 tests passent sur une base temporaire.
+- Les 73 tests passent sur une base temporaire.
 - Aucune double réservation n'est possible par l'interface ou par SQL direct.
 - Les pages publiques, étudiantes et administrateur se rendent sans erreur.
 - Le README permet une installation autonome.

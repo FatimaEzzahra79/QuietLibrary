@@ -2,20 +2,58 @@
 
 from __future__ import annotations
 
+import html
+import logging
 import secrets
 from datetime import date
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from flask import Flask, g, render_template, session
+from flask import Flask, g, render_template, request, session
+from werkzeug.exceptions import SecurityError
 
 from app.models.exceptions import NotFoundError
 from app.models.user import User
+from app.rate_limit import LoginRateLimiter
 from app.security import get_csrf_token
 from app.services import auth_service
 from app.utils import format_date_fr, format_datetime_fr, format_hauteur
 from config import Config
 from database import database
 from database.seed import seed_demo_data
+
+
+def _configure_logging(app: Flask) -> None:
+    """Configure le journal applicatif (console + fichier en production)."""
+    level_name = str(app.config.get("LOG_LEVEL", "INFO")).upper()
+    level = getattr(logging, level_name, logging.INFO)
+    app.logger.setLevel(level)
+
+    if not app.config.get("LOG_TO_FILE"):
+        return
+
+    log_dir = Path(app.instance_path) / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_path = log_dir / "quietlibrary.log"
+    target = str(log_path.resolve())
+    for handler in app.logger.handlers:
+        if (
+            isinstance(handler, RotatingFileHandler)
+            and getattr(handler, "baseFilename", "") == target
+        ):
+            return
+
+    handler = RotatingFileHandler(
+        log_path,
+        maxBytes=1_000_000,
+        backupCount=5,
+        encoding="utf-8",
+    )
+    handler.setLevel(level)
+    handler.setFormatter(
+        logging.Formatter("%(asctime)s %(levelname)s [%(name)s] %(message)s")
+    )
+    app.logger.addHandler(handler)
 
 
 def create_app(test_config: dict | None = None) -> Flask:
@@ -44,6 +82,25 @@ def create_app(test_config: dict | None = None) -> Flask:
                 "Définissez SECRET_KEY pour conserver les sessions après "
                 "redémarrage."
             )
+
+    _configure_logging(app)
+
+    if (
+        app.config.get("ENVIRONMENT") == "production"
+        and app.config.get("AUTO_SEED_DEMO_DATA")
+    ):
+        app.logger.warning(
+            "AUTO_SEED_DEMO_DATA est activé en production : les comptes de "
+            "démonstration peuvent être créés dans une base vide."
+        )
+
+    # Limitation des tentatives de connexion, propre à cette instance.
+    app.extensions["login_rate_limiter"] = LoginRateLimiter(
+        max_attempts=app.config.get("LOGIN_MAX_ATTEMPTS", 5),
+        max_attempts_per_ip=app.config.get("LOGIN_MAX_ATTEMPTS_PER_IP", 20),
+        window_seconds=app.config.get("LOGIN_WINDOW_SECONDS", 15 * 60),
+        lockout_seconds=app.config.get("LOGIN_LOCKOUT_SECONDS", 15 * 60),
+    )
 
     # Derrière un proxy inverse (Render, etc.), rétablit schéma et hôte réels.
     if app.config.get("TRUST_PROXY_HEADERS"):
@@ -115,6 +172,17 @@ def create_app(test_config: dict | None = None) -> Flask:
         }
 
     # 5. Gestion centralisée des erreurs, sans fuite de détail technique.
+    def render_plain_error(code: int, title: str, message: str):
+        safe_title = html.escape(title)
+        safe_message = html.escape(message)
+        return (
+            "<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\">"
+            f"<title>{code} — {safe_title}</title></head>"
+            f"<body><h1>{code} — {safe_title}</h1>"
+            f"<p>{safe_message}</p></body></html>",
+            code,
+        )
+
     def render_error(
         code: int,
         title: str,
@@ -135,6 +203,10 @@ def create_app(test_config: dict | None = None) -> Flask:
         message = getattr(error, "description", None) or (
             "La requête envoyée est invalide."
         )
+        # Un hôte non autorisé (SecurityError) empêche Flask de construire les
+        # URL : on répond alors sans gabarit, avec un message échappé.
+        if isinstance(error, SecurityError):
+            return render_plain_error(400, "Requête invalide", message)
         return render_error(400, "Requête invalide", message)
 
     @app.errorhandler(403)
@@ -180,13 +252,14 @@ def create_app(test_config: dict | None = None) -> Flask:
     @app.errorhandler(500)
     def internal_error(error):
         database.close_db()
+        app.logger.exception("Erreur interne non gérée")
         return render_error(
             500,
             "Erreur interne",
             "Une erreur inattendue est survenue. Veuillez réessayer plus tard.",
         )
 
-    # 6. En-têtes de sécurité simples adaptés à une application universitaire.
+    # 6. En-têtes de sécurité adaptés à une application universitaire.
     @app.after_request
     def add_security_headers(response):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -198,6 +271,37 @@ def create_app(test_config: dict | None = None) -> Flask:
             "Permissions-Policy",
             "geolocation=(), microphone=(), camera=()",
         )
+        response.headers.setdefault(
+            "Cross-Origin-Opener-Policy", "same-origin"
+        )
+        response.headers.setdefault(
+            "X-Permitted-Cross-Domain-Policies", "none"
+        )
+
+        # Toutes les ressources (Bootstrap, icônes, polices) sont servies
+        # localement : la politique de contenu peut rester stricte.
+        csp = (
+            "default-src 'self'; "
+            "base-uri 'self'; "
+            "object-src 'none'; "
+            "frame-ancestors 'self'; "
+            "form-action 'self'; "
+            "img-src 'self' data:; "
+            "font-src 'self'; "
+            "style-src 'self' 'unsafe-inline'; "
+            "script-src 'self'; "
+            "connect-src 'self'"
+        )
+        if (
+            app.config.get("ENVIRONMENT") == "production"
+            and request.is_secure
+        ):
+            csp += "; upgrade-insecure-requests"
+            response.headers.setdefault(
+                "Strict-Transport-Security",
+                "max-age=31536000; includeSubDomains",
+            )
+        response.headers.setdefault("Content-Security-Policy", csp)
         return response
 
     return app

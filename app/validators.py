@@ -48,6 +48,21 @@ def _parse_positive_int(value: Any) -> int | None:
     return parsed if parsed > 0 else None
 
 
+def _validate_password_strength(
+    password: str,
+    errors: list[str],
+    label: str = "Le mot de passe",
+) -> None:
+    if len(password) < 8:
+        errors.append(f"{label} doit contenir au moins 8 caractères.")
+    elif len(password) > 128:
+        errors.append(f"{label} ne peut pas dépasser 128 caractères.")
+    elif not re.search(r"[A-Za-z]", password) or not re.search(r"\d", password):
+        errors.append(
+            f"{label} doit contenir au moins une lettre et un chiffre."
+        )
+
+
 def validate_registration(data: Mapping[str, Any]) -> dict[str, str]:
     """Valide la création d'un compte étudiant."""
     nom = _compact(data, "nom")
@@ -62,18 +77,36 @@ def validate_registration(data: Mapping[str, Any]) -> dict[str, str]:
         errors.append("L'adresse email est obligatoire.")
     elif len(email) > 120 or not EMAIL_PATTERN.match(email):
         errors.append("Veuillez saisir une adresse email valide.")
-    if len(password) < 8:
-        errors.append("Le mot de passe doit contenir au moins 8 caractères.")
-    elif len(password) > 128:
-        errors.append("Le mot de passe ne peut pas dépasser 128 caractères.")
-    elif not re.search(r"[A-Za-z]", password) or not re.search(r"\d", password):
-        errors.append("Le mot de passe doit contenir au moins une lettre et un chiffre.")
+    _validate_password_strength(password, errors)
     if password != confirmation:
         errors.append("Les deux mots de passe ne correspondent pas.")
 
     if errors:
         raise ValidationError(errors)
     return {"nom": nom, "email": email, "mot_de_passe": password}
+
+
+def validate_password_change(data: Mapping[str, Any]) -> dict[str, str]:
+    """Valide le changement de mot de passe d'un utilisateur connecté."""
+    current = str(data.get("mot_de_passe_actuel", "") or "")
+    new_password = str(data.get("nouveau_mot_de_passe", "") or "")
+    confirmation = str(data.get("confirmation_nouveau_mot_de_passe", "") or "")
+    errors: list[str] = []
+
+    if not current:
+        errors.append("Le mot de passe actuel est obligatoire.")
+    _validate_password_strength(new_password, errors, "Le nouveau mot de passe")
+    if new_password != confirmation:
+        errors.append("Les deux nouveaux mots de passe ne correspondent pas.")
+    if current and new_password and current == new_password:
+        errors.append("Le nouveau mot de passe doit être différent de l'actuel.")
+
+    if errors:
+        raise ValidationError(errors)
+    return {
+        "mot_de_passe_actuel": current,
+        "nouveau_mot_de_passe": new_password,
+    }
 
 
 def validate_login(data: Mapping[str, Any]) -> dict[str, str]:

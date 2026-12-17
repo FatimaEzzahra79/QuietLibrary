@@ -3,16 +3,19 @@
 Ce guide permet d'obtenir une **vraie URL publique HTTPS** pour QuietLibrary
 sans carte bancaire, avec l'offre **Beginner (gratuite)** de PythonAnywhere.
 
-- URL finale : `https://<ton-username>.pythonanywhere.com`
+- URL publique : **<https://quietlibrary.pythonanywhere.com>**
+- Compte PythonAnywhere : `quietlibrary` (offre Beginner gratuite)
 - Flask + SQLite fonctionnent ;
 - la base SQLite est **persistante** (conservée sur le disque) ;
 - aucun secret n'est stocké dans le code ni dans Git ;
 - aucune carte bancaire n'est demandée.
 
-> **État actuel : l'URL n'existe pas encore.** Elle sera créée dès que tu auras
-> exécuté les étapes ci-dessous avec ton compte PythonAnywhere. Le projet est
-> déjà prêt : configuration WSGI fournie, archive de déploiement créée, 44 tests
-> `OK`.
+> **État actuel : le site est en ligne** à l'adresse
+> <https://quietlibrary.pythonanywhere.com>. Le compte, le virtualenv
+> `quietlibrary` (Python 3.13) et le fichier WSGI sont déjà configurés. Les étapes
+> ci-dessous servent de référence pour recréer le déploiement ou le mettre à jour.
+> La suite compte **73 tests `OK`** et le site a passé **34 contrôles HTTP** avec
+> `scripts/smoke_test.py`.
 
 ---
 
@@ -24,9 +27,12 @@ sans carte bancaire, avec l'offre **Beginner (gratuite)** de PythonAnywhere.
 | `pythonanywhere_wsgi.py` | `C:\Users\hp\Desktop\QuietLibrary\FichiersQuietLibrary\pythonanywhere_wsgi.py` | Contenu à copier dans le fichier WSGI de PythonAnywhere |
 | `DEPLOYMENT_PYTHONANYWHERE.md` | projet | Ce guide |
 
-L'archive contient le code, les tests et la documentation. Elle **ne contient
-pas** `instance/` (base locale), `.venv/`, `.git/`, `.env` ni de clé secrète :
-la base et la clé seront créées automatiquement sur PythonAnywhere.
+L'archive contient le code, les tests, les scripts, les ressources statiques
+locales (Bootstrap, icônes, polices) et la documentation. Elle **ne contient
+pas** `instance/` (base locale), `.venv/`, `.git/`, `.env`, les sauvegardes ni
+de clé secrète : la base et la clé seront créées automatiquement sur
+PythonAnywhere. Lors d'une mise à jour, l'extraction ne remplace donc pas la
+base `instance/quietlibrary.db` déjà en place.
 
 ---
 
@@ -136,11 +142,18 @@ Ce fichier configure automatiquement :
 
 - `ENVIRONMENT=production`, `FLASK_DEBUG=0`, `SESSION_COOKIE_SECURE=1`,
   `CSRF_ENABLED=1` ;
-- la base SQLite persistante dans `~/QuietLibrary/instance/quietlibrary.db` ;
+- `TRUSTED_HOSTS=quietlibrary.pythonanywhere.com` : les requêtes portant un
+  autre en-tête `Host` sont refusées (HTTP 400) ;
+- la base SQLite persistante dans `~/QuietLibrary/instance/quietlibrary.db`
+  (mode WAL) ;
 - une clé `SECRET_KEY` aléatoire générée une seule fois dans
   `~/.quietlibrary_secret_key` (hors du projet et de Git) ;
 - l'import de l'application sous le nom attendu `application` (sans
   `app.run()`).
+
+La journalisation applicative est écrite dans
+`~/QuietLibrary/instance/logs/quietlibrary.log` (rotation automatique, 5 fichiers
+d'environ 1 Mo au maximum).
 
 > Le dossier du projet est supposé être `~/QuietLibrary` (soit
 > `/home/<username>/QuietLibrary`). Si tu l'as nommé autrement, modifie la
@@ -152,40 +165,73 @@ Ce fichier configure automatiquement :
 
 1. Sur la page **Web**, cliquer sur le bouton vert **Reload**.
 2. Attendre quelques secondes (le premier chargement peut être un peu lent).
-3. Ouvrir :
+3. Ouvrir l'URL publique réelle :
 
    ```text
-   https://<ton-username>.pythonanywhere.com
+   https://quietlibrary.pythonanywhere.com
    ```
 
-   C'est **ton URL publique réelle**. Elle est en HTTPS et accessible depuis
-   n'importe quel navigateur ou téléphone.
+   Elle est en HTTPS et accessible depuis n'importe quel navigateur ou téléphone.
 
 4. Vérifier dans le navigateur :
-   - la page d'accueil s'affiche correctement (CSS et logo visibles) ;
+   - la page d'accueil s'affiche correctement (CSS, icônes, polices et logo
+     chargés localement, sans CDN) ;
    - le pied de page affiche exactement :
      **Created by Fatima Ezzahra HIBAT ALLAH** ;
    - `/salles`, `/connexion`, `/inscription` fonctionnent ;
+   - <https://quietlibrary.pythonanywhere.com/healthz> renvoie
+     `{"status":"ok","database":"ok"}` ;
    - connexion étudiante : `etudiant@quietlibrary.fr` / `Etudiant123!` →
-     tableau de bord, réservation, annulation ;
+     tableau de bord, réservation, annulation, changement de mot de passe via
+     le menu utilisateur ou `/compte/mot-de-passe` ;
    - connexion administrateur : `admin@quietlibrary.fr` / `Admin123!` →
-     `/admin`, salles, réservations, étudiants ;
+     `/admin`, salles, réservations, étudiants, réinitialisation d'un mot de
+     passe étudiant et téléchargement d'une sauvegarde via
+     `/admin/sauvegarde` ;
    - un étudiant reçoit `403` sur `/admin`.
 
-Une fois validée, tu peux partager cette URL et l'ajouter au README ou au
-rapport de projet.
+Vérification automatisée possible depuis le projet local (lecture seule, aucun
+mot de passe n'est modifié) :
+
+```powershell
+.\.venv\Scripts\python.exe scripts\smoke_test.py --base-url https://quietlibrary.pythonanywhere.com
+```
+
+Résultat attendu : `Résultat : 34/34 contrôles réussis.`
 
 ---
 
 ## 7. Base de données, sauvegarde et mise à jour
 
 - **Base SQLite** : `/home/<username>/QuietLibrary/instance/quietlibrary.db`
-  (persistante sur le disque PythonAnywhere).
+  (persistante sur le disque PythonAnywhere, mode WAL).
 - **Clé secrète** : `/home/<username>/.quietlibrary_secret_key`. Ne la supprime
   pas, sinon toutes les sessions seront invalidées (les utilisateurs devront se
   reconnecter).
-- **Sauvegarder la base** : onglet **Files** →
-  `QuietLibrary/instance/quietlibrary.db` → bouton de téléchargement.
+- **Sauvegarder la base** :
+  - depuis l'application : connexion administrateur, puis bouton
+    **Sauvegarde** sur `/admin` ou URL `/admin/sauvegarde` (copie cohérente
+    vérifiée de la base) ;
+  - en ligne de commande sur le serveur :
+
+    ```bash
+    workon quietlibrary
+    cd ~/QuietLibrary
+    python -m database.backup --output ~/sauvegardes --keep 14
+    ```
+
+    La commande crée `quietlibrary-AAAAMMJJ-HHMMSS.db`, vérifie son intégrité
+    et ne conserve que les 14 dernières sauvegardes du dossier (option
+    `--keep`). Elle peut être planifiée dans l'onglet **Tasks** de
+    PythonAnywhere (par exemple une fois par jour).
+  - onglet **Files** → `QuietLibrary/instance/quietlibrary.db` → bouton de
+    téléchargement.
+- **Journaux** : `~/QuietLibrary/instance/logs/quietlibrary.log` (rotation
+  automatique). En cas d'erreur 500, la trace est enregistrée dans ce fichier
+  et dans le journal d'erreurs PythonAnywhere.
+- **Supervision** : `<https://quietlibrary.pythonanywhere.com/healthz>` renvoie
+  `200` avec `{"status":"ok","database":"ok"}`, ou `503` si la base est
+  inaccessible (`Cache-Control: no-store`).
 - **Réinitialiser les données de démonstration** (supprime les données
   existantes) :
 
@@ -197,16 +243,18 @@ rapport de projet.
 
   Puis cliquer sur **Reload** dans l'onglet Web.
 
-- **Mettre à jour le code plus tard** : téléverser la nouvelle archive dans
-  `/home/<username>/`, puis dans la console Bash :
+- **Mettre à jour le code plus tard** : régénérer l'archive localement, la
+  téléverser dans `/home/<username>/` (elle remplace l'ancienne), puis dans la
+  console Bash :
 
   ```bash
   cd ~
   python3 -m zipfile -e QuietLibrary_pythonanywhere.zip QuietLibrary
   ```
 
-  L'archive ne contient pas `instance/`, donc la base et les données existantes
-  sont conservées. Cliquer ensuite sur **Reload**.
+  L'archive ne contient pas `instance/`, donc la base, les journaux et les
+  données existantes sont conservés. Cliquer ensuite sur **Reload** dans
+  l'onglet Web, puis relancer `scripts/smoke_test.py` si souhaité.
 
 ---
 
@@ -223,8 +271,26 @@ Pour un partage limité à un projet académique, cela suffit. Pour une ouvertur
 réellement publique, change les mots de passe ou désactive le chargement
 automatique des données de démonstration après la première initialisation
 (ajoute `os.environ["AUTO_SEED_DEMO_DATA"] = "0"` dans le fichier WSGI, puis
-Reload). Ne communique jamais la clé secrète ni l'accès à ton compte
-PythonAnywhere.
+Reload). Un avertissement est journalisé au démarrage lorsque
+`AUTO_SEED_DEMO_DATA` reste actif en production. Ne communique jamais la clé
+secrète ni l'accès à ton compte PythonAnywhere.
+
+Mesures en place dans cette version :
+
+- limitation des tentatives de connexion : 5 échecs par compte (IP + email) ou
+  20 par IP sur 15 minutes entraînent un verrouillage temporaire de 15 minutes
+  (réponse HTTP `429` avec `Retry-After`) ; réglable via `LOGIN_MAX_ATTEMPTS`,
+  `LOGIN_MAX_ATTEMPTS_PER_IP`, `LOGIN_WINDOW_SECONDS` et `LOGIN_LOCKOUT_SECONDS` ;
+  le compteur est en mémoire du **processus unique** PythonAnywhere ;
+- changement de mot de passe par l'étudiant connecté (`/compte/mot-de-passe`) et
+  réinitialisation d'un étudiant par un administrateur (mot de passe temporaire
+  affiché une fois) ;
+- en-têtes de sécurité sur toutes les réponses (CSP stricte limitée aux
+  ressources locales, `X-Content-Type-Options`, `X-Frame-Options`,
+  `Referrer-Policy`, `Permissions-Policy`, HSTS et
+  `upgrade-insecure-requests` en HTTPS) ;
+- contrôle de l'hôte autorisé (`TRUSTED_HOSTS`), journalisation des connexions
+  et des erreurs, base en mode WAL.
 
 ---
 
@@ -239,6 +305,10 @@ PythonAnywhere.
 | CSS / logo absents | Mappage statique manquant | Ajouter `/static/` → `/home/<username>/QuietLibrary/app/static` dans **Static files**, puis **Reload** |
 | Connexion qui boucle ou cookie refusé | URL en `http://` ou anciens cookies | Utiliser `https://<username>.pythonanywhere.com`, vider les cookies du site, **Reload** |
 | Erreur 400 « jeton CSRF » | Session expirée ou cookies bloqués | Recharger la page de connexion et réessayer avec les cookies autorisés |
+| Erreur 400 « Requête invalide » sur toutes les pages | `Host` différent de `quietlibrary.pythonanywhere.com` | Utiliser l'URL officielle en HTTPS ; adapter `TRUSTED_HOSTS` dans le WSGI si un autre domaine est ajouté |
+| Réponse `429 Trop de tentatives de connexion` | 5 échecs sur un compte ou 20 sur une IP en 15 minutes | Attendre le délai indiqué par `Retry-After` (15 min par défaut) ou ajuster les variables `LOGIN_*` |
+| Erreur 500 | Exception non gérée | Consulter `~/QuietLibrary/instance/logs/quietlibrary.log` et le journal d'erreurs PythonAnywhere ; la réponse ne détaille pas l'erreur |
+| Rendu sans style ni icônes | Fichiers statiques locaux non déployés ou mappage `/static/` obsolète | Vérifier `app/static/vendor/` et `app/static/fonts/` dans l'archive, puis le mappage statique et **Reload** |
 | `python3.13` introuvable | Version Python différente sur le compte | `ls /usr/bin/python3*`, recréer le virtualenv avec la version disponible et choisir la même dans l'onglet Web |
 | `unzip: command not found` | Utilitaire absent | Utiliser `python3 -m zipfile -e QuietLibrary_pythonanywhere.zip QuietLibrary` |
 | Application lente au premier accès | Compte gratuit / démarrage | Attendre quelques secondes puis recharger |
@@ -255,4 +325,7 @@ PythonAnywhere.
 - [ ] Mappage statique `/static/` → `~/QuietLibrary/app/static` ajouté.
 - [ ] Bouton **Reload** cliqué sans erreur.
 - [ ] URL `https://<username>.pythonanywhere.com` ouverte et testée (pied de page, salles, connexion étudiante/admin).
+- [ ] `GET /healthz` renvoie `{"status":"ok","database":"ok"}`.
+- [ ] `python scripts/smoke_test.py --base-url https://<username>.pythonanywhere.com` renvoie `34/34 contrôles réussis`.
+- [ ] Une sauvegarde est créée (`python -m database.backup` ou bouton admin) et son intégrité est vérifiée.
 - [ ] URL notée et partagée.

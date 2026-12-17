@@ -232,7 +232,7 @@ critères d'acceptation dans la section 10.
 
 ### 10.3 Critères techniques
 
-- Les 44 tests automatisés passent.
+- Les 73 tests automatisés passent.
 - Le trigger SQLite refuse une insertion directe en chevauchement.
 - Une requête POST sans jeton CSRF est rejetée avec le code 400.
 - Les pages publiques, étudiantes et administrateur se rendent sans erreur.

@@ -97,13 +97,19 @@ avant le corps de la vue.
 | Fichier | Rôle |
 |---|---|
 | `static/css/style.css` | Design system complet : palette, composants, responsive |
+| `static/css/fonts.css` | Déclarations `@font-face` des polices locales Inter et Sora |
 | `static/js/main.js` | Validation Bootstrap, confirmation, recherche, mots de passe |
 | `static/js/availability.js` | Vérification de disponibilité et créneaux occupés |
 | `static/images/logo.svg` | Logo de l'application |
+| `static/vendor/bootstrap/` | Bootstrap 5.3.3 local (CSS, bundle JS, licence MIT) |
+| `static/vendor/bootstrap-icons/` | Bootstrap Icons 1.11.3 local (CSS, polices WOFF/WOFF2, licence MIT) |
+| `static/fonts/` | Polices Inter et Sora en WOFF2 (sous-ensembles latin et latin-ext) et licences OFL |
 
-Bootstrap 5.3.3, Bootstrap Icons et les polices sont chargés par CDN. Le CSS
-personnalisé surcharge les variables Bootstrap pour obtenir une identité visuelle
-marine, blanche et bleu clair.
+Toutes les ressources front-end sont **hébergées localement** : l'application ne
+dépend d'aucun CDN et fonctionne hors ligne. La politique de contenu (CSP) peut
+donc rester strictement limitée à `'self'`, et aucun domaine tiers n'est autorisé
+dans les en-têtes. Le CSS personnalisé surcharge les variables Bootstrap pour
+obtenir une identité visuelle marine, blanche et bleu clair.
 
 ### 3.4 JavaScript
 
@@ -127,10 +133,19 @@ l'injection HTML.
 
 | Service | Responsabilités |
 |---|---|
-| `auth_service` | Inscription, authentification, recherche d'utilisateur |
+| `auth_service` | Inscription, authentification, changement de mot de passe, réinitialisation par l'administrateur, recherche d'utilisateur |
 | `room_service` | Liste publique, CRUD des salles, garde-fou de suppression |
 | `reservation_service` | Création, disponibilité, annulation, recherche admin |
 | `stats_service` | Indicateurs du tableau de bord et statistiques d'usage |
+
+À côté des services métier, deux modules transverses complètent l'exploitation :
+
+- `app/rate_limit.py` (`LoginRateLimiter`) : compteurs en mémoire par compte
+  (IP + email) et par IP, fenêtre glissante simple, verrouillage temporaire et
+  calcul du `Retry-After` ; attaché à `app.extensions["login_rate_limiter"]` ;
+- `database/backup.py` : sauvegarde cohérente via l'API `sqlite3.Connection.backup`,
+  vérification `PRAGMA integrity_check`, rétention des N dernières copies et
+  interface en ligne de commande (`python -m database.backup`).
 
 Les services sont les seuls à connaître l'enchaînement complet d'une opération.
 Ils appellent les validateurs, puis les repositories, et lèvent des exceptions
@@ -186,6 +201,9 @@ vers un domaine externe après connexion.
 - ouvre une connexion avec `sqlite3.connect(..., isolation_level=None)` ;
 - active `PRAGMA foreign_keys = ON` ;
 - configure `busy_timeout` à 5 secondes ;
+- active le mode **WAL** (`PRAGMA journal_mode = WAL`) et
+  `PRAGMA synchronous = NORMAL` pour les bases sur fichier, ce qui améliore la
+  concurrence lecture/écriture et la résistance aux blocages ;
 - utilise `sqlite3.Row` pour accéder aux colonnes par nom ;
 - stocke la connexion dans `g.db` pour la durée de la requête ;
 - ferme la connexion à la fin de la requête via `teardown_appcontext`.
@@ -354,6 +372,23 @@ Le remplissage automatique n'a lieu que si la table `utilisateurs` est vide et s
 | Fuite d'informations | 404 pour les réservations d'autres étudiants |
 | Cookies | `HttpOnly`, `SameSite=Lax`, `Secure` configurable |
 | XSS | Échappement Jinja par défaut, `textContent` en JS |
+| Force brute sur la connexion | `LoginRateLimiter` en mémoire : 5 échecs par compte ou 20 par IP sur 15 min → 429 + `Retry-After`, verrouillage 15 min |
+| Détournement de clic / mixed content | `X-Frame-Options`, CSP stricte, HSTS et `upgrade-insecure-requests` en production HTTPS |
+| Injection de ressources distantes | CSP `default-src 'self'` ; Bootstrap, icônes et polices servis localement |
+| Empoisonnement de l'hôte | `TRUSTED_HOSTS` en production (liste blanche de `Host`) |
+| Fuite de détail technique | Page 500 générique, trace journalisée côté serveur uniquement |
+| Absence de trace en cas d'incident | Journaux applicatifs horodatés et rotatifs (`instance/logs/quietlibrary.log`), sans mot de passe |
+
+Les en-têtes ajoutés à chaque réponse par `after_request` : `X-Content-Type-Options:
+nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`,
+`Permissions-Policy`, `Cross-Origin-Opener-Policy`,
+`X-Permitted-Cross-Domain-Policies`, `Content-Security-Policy` ; en production
+HTTPS s'ajoutent `Strict-Transport-Security` et `upgrade-insecure-requests`.
+
+La limitation de connexion est volontairement stockée en mémoire du processus :
+elle convient à une instance unique (PythonAnywhere, Waitress, Gunicorn
+`--workers 1`). Un déploiement multi-processus nécessiterait un stockage partagé
+(SQLite, Redis) ou une limitation au niveau du proxy.
 
 La clé `SECRET_KEY` par défaut est prévue pour le développement. En production,
 elle doit être fournie par l'environnement et être longue et aléatoire.
@@ -376,18 +411,25 @@ affiche un template commun avec un message adapté et un lien de retour.
 | Paramètre | Usage |
 |---|---|
 | `SECRET_KEY` | Signature de session et jetons CSRF |
-| `DATABASE` | Chemin de la base SQLite |
+| `ENVIRONMENT` | `production` active les contrôles de sûreté, HSTS et les journaux fichier |
+| `DATABASE_PATH` (`DATABASE`) | Chemin de la base SQLite |
 | `AUTO_SEED_DEMO_DATA` | Remplissage initial |
 | `CSRF_ENABLED` | Activation de la protection CSRF |
 | `SESSION_COOKIE_HTTPONLY` | Protection du cookie de session |
 | `SESSION_COOKIE_SAMESITE` | Politique SameSite |
 | `SESSION_COOKIE_SECURE` | Cookie HTTPS uniquement |
+| `LOGIN_MAX_ATTEMPTS`, `LOGIN_MAX_ATTEMPTS_PER_IP` | Seuils de la limitation de connexion (`0` désactive) |
+| `LOGIN_WINDOW_SECONDS`, `LOGIN_LOCKOUT_SECONDS` | Fenêtre et durée de verrouillage |
+| `LOG_LEVEL`, `LOG_TO_FILE` | Niveau et sortie fichier des journaux |
+| `TRUSTED_HOSTS` | Liste blanche d'en-têtes `Host` (vide = contrôle désactivé) |
+| `TRUST_PROXY_HEADERS` | Active `ProxyFix` derrière un proxy inverse |
 | `LIBRARY_OPENING_TIME` | Heure d'ouverture des réservations |
 | `LIBRARY_CLOSING_TIME` | Heure de fermeture |
 | `MAX_CONTENT_LENGTH` | Limite de taille des formulaires (1 Mo) |
-| `DEBUG` | Mode debug Flask |
+| `DEBUG` | Mode debug Flask (forcé à `False` en production) |
 
-La classe `TestingConfig` désactive le seed, CSRF et le debug pour les tests.
+La classe `TestingConfig` désactive le seed, CSRF, les journaux fichier et le
+debug pour les tests, avec `TRUSTED_HOSTS=None` et une clé secrète de test.
 
 ## 10. Front-end et design system
 
@@ -406,48 +448,75 @@ des services et de la base.
 
 ## 11. Tests
 
-Les tests sont organisés par domaine :
+Les **73 tests** sont organisés par domaine :
 
 - `tests/base.py` : application temporaire, comptes, salles et helpers ;
-- `tests/test_auth.py` : comptes, sessions, rôles, CSRF ;
-- `tests/test_rooms.py` : consultation et CRUD des salles ;
-- `tests/test_reservations.py` : réservations, conflits, API, triggers.
+- `tests/test_auth.py` (12) : comptes, sessions, rôles, CSRF ;
+- `tests/test_rooms.py` (11) : consultation et CRUD des salles ;
+- `tests/test_reservations.py` (21) : réservations, conflits, API, triggers ;
+- `tests/test_security.py` (10) : en-têtes/CSP, HSTS, hôtes, `/healthz`, 404,
+  assets locaux, accessibilité de base, limitation de connexion ;
+- `tests/test_accounts.py` (10) : changement de mot de passe et réinitialisation
+  par l'administrateur ;
+- `tests/test_operations.py` (9) : WAL, sauvegarde vérifiée, rétention, CLI et
+  téléchargement admin.
 
 Chaque test ouvre une base SQLite temporaire, désactive CSRF, crée ses données et
-la supprime à la fin. Aucun test ne touche la base de démonstration.
+la supprime à la fin. Aucun test ne touche la base de démonstration. La suite est
+exécutée par GitHub Actions (`.github/workflows/tests.yml`) sur Python 3.10 et
+3.13.
+
+Des scripts d'exploitation complètent la suite :
+
+- `scripts/smoke_test.py` : 34 contrôles HTTP de bout en bout (site local ou
+  déployé), sans modification des données ;
+- `scripts/load_test.py` : test de charge simple (débit, latences, codes HTTP) ;
+- `scripts/accessibility_check.py` : contrôle d'accessibilité de base sur les
+  pages publiques.
 
 ## 12. Déploiement et évolutions
 
-Le projet inclut désormais les éléments nécessaires à un déploiement public sur
-Render :
+L'application est **déployée sur PythonAnywhere** (offre gratuite, sans carte) :
 
-- `wsgi.py` : point d'entrée WSGI (`app = create_app()`) ;
-- `Procfile` et `render.yaml` : démarrage Gunicorn avec un seul worker et quatre
-  threads, adapté aux limites d'écriture concurrente de SQLite ;
+- URL publique : <https://quietlibrary.pythonanywhere.com> ;
+- `pythonanywhere_wsgi.py` : configuration WSGI (production, HTTPS, hôte autorisé,
+  clé secrète persistante, base dans `~/QuietLibrary/instance/`) ;
+- `wsgi.py` : point d'entrée WSGI commun (`app = create_app()`) ;
 - `requirements.txt` : Flask, python-dotenv, Gunicorn (hors Windows), Waitress
-  (Windows local) ;
+  (vérification locale Windows) ;
 - `.env.example` et `.python-version` (Python 3.14) ;
 - configuration par variables d'environnement : `ENVIRONMENT=production`,
   `SECRET_KEY` obligatoire (aucune clé secrète dans le code), `FLASK_DEBUG=0`,
-  `SESSION_COOKIE_SECURE=1` en HTTPS, `TRUST_PROXY_HEADERS=1` pour activer
-  `ProxyFix` derrière le proxy Render ;
-- en production, l'application refuse de démarrer sans `SECRET_KEY` et force
-  `DEBUG=False` ;
-- guide français complet : [`DEPLOYMENT.md`](../DEPLOYMENT.md).
+  `SESSION_COOKIE_SECURE=1` en HTTPS, `TRUST_PROXY_HEADERS=1` derrière un proxy
+  inverse, `TRUSTED_HOSTS` pour la liste blanche d'hôtes ;
+- en production, l'application refuse de démarrer sans `SECRET_KEY`, force
+  `DEBUG=False` et avertit si `AUTO_SEED_DEMO_DATA` reste actif ;
+- exploitation : `/healthz` pour la supervision, `database/backup.py` pour les
+  sauvegardes vérifiées et leur rétention, `instance/logs/quietlibrary.log` pour
+  les journaux rotatifs, téléchargement de sauvegarde depuis `/admin/sauvegarde` ;
+- intégration continue GitHub Actions (`.github/workflows/tests.yml`) ;
+- scripts de contrôle : `scripts/smoke_test.py`, `scripts/load_test.py`,
+  `scripts/accessibility_check.py` ;
+- guides français complets : [`DEPLOYMENT_PYTHONANYWHERE.md`](../DEPLOYMENT_PYTHONANYWHERE.md)
+  et, pour la variante Render (Gunicorn, disque persistant),
+  [`DEPLOYMENT.md`](../DEPLOYMENT.md).
 
 L'application crée automatiquement le dossier et le schéma de la base SQLite au
 démarrage. Sur l'offre gratuite de Render, le système de fichiers est éphémère :
 la base de démonstration est recréée à chaque redémarrage. Une conservation réelle
-des données SQLite nécessite un disque persistant payant
-(`DATABASE_PATH=/var/data/quietlibrary.db`).
+des données SQLite y nécessite un disque persistant payant
+(`DATABASE_PATH=/var/data/quietlibrary.db`). Sur PythonAnywhere, le disque du
+compte gratuit est persistant, mais le site doit être renouvelé (« Run until… »)
+et les sauvegardes doivent être planifiées par l'exploitant.
 
 Points encore ouverts pour une exploitation réelle :
 
-- limitation de débit sur la connexion ;
-- politique de sauvegarde et surveillance de la base ;
+- planification automatique des sauvegardes et exercice de restauration complet ;
+- limitation de débit partagée entre plusieurs processus (stockage distribué) ;
 - changement des mots de passe de démonstration avant ouverture au public ;
-- emails transactionnels ;
-- supervision et journaux structurés ;
+- emails transactionnels et réinitialisation en libre-service par email ;
+- supervision externe et journaux structurés (agrégation, alertes) ;
+- audit WCAG complet et tests de bout en bout dans un navigateur ;
 - migration éventuelle vers PostgreSQL pour un usage multi-utilisateurs intensif.
 
 L'architecture en couches permet de remplacer SQLite par un autre SGBD en
@@ -462,6 +531,8 @@ métier.
 | SQLite | Aucun serveur à installer, fichier unique, transactions et contraintes suffisantes |
 | Sans ORM | Montrer la maîtrise du SQL, des jointures et des requêtes paramétrées |
 | Bootstrap 5 | Base responsive solide, rapide à personnaliser |
+| Assets locaux | Aucun CDN, fonctionnement hors ligne, CSP stricte |
+| Limiteur en mémoire | Suffisant pour un processus unique (PythonAnywhere), sans dépendance externe |
 | Blueprints | Découpage clair des domaines et des rôles |
 | Services + repositories | Séparation testable entre métier et SQL |
 | Triggers | Protection au niveau de la base, complémentaire au code |

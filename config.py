@@ -20,6 +20,18 @@ def _env_bool(name: str, default: bool) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "oui", "on"}
 
 
+def _env_int(name: str, default: int, *, minimum: int = 0) -> int:
+    """Lit un entier d'environnement en restant tolérant aux erreurs."""
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    try:
+        parsed = int(value.strip())
+    except (TypeError, ValueError):
+        return default
+    return parsed if parsed >= minimum else default
+
+
 class Config:
     """Configuration commune à tous les environnements."""
 
@@ -47,6 +59,25 @@ class Config:
     SESSION_COOKIE_SECURE = _env_bool("SESSION_COOKIE_SECURE", False)
     PERMANENT_SESSION_LIFETIME = 60 * 60 * 8  # 8 heures
 
+    # Limitation des tentatives de connexion (en mémoire du processus).
+    # Une valeur à 0 désactive la limitation.
+    LOGIN_MAX_ATTEMPTS = _env_int("LOGIN_MAX_ATTEMPTS", 5)
+    LOGIN_MAX_ATTEMPTS_PER_IP = _env_int("LOGIN_MAX_ATTEMPTS_PER_IP", 20)
+    LOGIN_WINDOW_SECONDS = _env_int("LOGIN_WINDOW_SECONDS", 15 * 60, minimum=1)
+    LOGIN_LOCKOUT_SECONDS = _env_int("LOGIN_LOCKOUT_SECONDS", 15 * 60, minimum=1)
+
+    # Journalisation applicative.
+    LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").strip().upper()
+    LOG_TO_FILE = _env_bool("LOG_TO_FILE", ENVIRONMENT == "production")
+
+    # Hôtes autorisés (protection contre l'empoisonnement de l'en-tête Host).
+    # Vide = contrôle désactivé, utile en développement et pendant les tests.
+    TRUSTED_HOSTS = [
+        host.strip()
+        for host in os.environ.get("TRUSTED_HOSTS", "").split(",")
+        if host.strip()
+    ] or None
+
     # Horaires d'ouverture de la bibliothèque.
     LIBRARY_OPENING_TIME = os.environ.get("LIBRARY_OPENING_TIME", "08:00")
     LIBRARY_CLOSING_TIME = os.environ.get("LIBRARY_CLOSING_TIME", "20:00")
@@ -68,4 +99,7 @@ class TestingConfig(Config):
     DEBUG = False
     AUTO_SEED_DEMO_DATA = False
     CSRF_ENABLED = False
+    LOG_TO_FILE = False
+    LOG_LEVEL = "ERROR"
+    TRUSTED_HOSTS = None
     SECRET_KEY = "cle-de-test-quietlibrary"

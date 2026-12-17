@@ -33,6 +33,11 @@ def connect_database(database_path: str | Path) -> sqlite3.Connection:
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     connection.execute("PRAGMA busy_timeout = 5000")
+    if str(path) != ":memory:":
+        # WAL améliore la concurrence lecture/écriture ; synchronous=NORMAL
+        # reste sûr en mode WAL pour une application de ce volume.
+        connection.execute("PRAGMA journal_mode = WAL")
+        connection.execute("PRAGMA synchronous = NORMAL")
     return connection
 
 

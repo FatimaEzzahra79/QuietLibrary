@@ -3,14 +3,11 @@
 Ce document explique comment préparer, vérifier et déployer QuietLibrary sur
 **Render** afin d'obtenir une adresse publique accessible en HTTPS.
 
-> **État actuel : aucune URL publique n'existe encore.** Le déploiement n'a pas
-> été effectué, car il nécessite la connexion aux comptes GitHub et Render de la
-> propriétaire du projet. Une fois le déploiement réalisé, l'adresse publique
-> sera celle affichée dans le tableau de bord Render (format indiqué plus bas).
->
-> **Pas de carte bancaire ?** Si Render demande une carte (vérification de compte
-> ou plan payant sélectionné par erreur), utilise l'alternative gratuite sans
-> carte : **[DEPLOYMENT_PYTHONANYWHERE.md](DEPLOYMENT_PYTHONANYWHERE.md)**.
+> **État actuel : l'application est en ligne sur PythonAnywhere** à l'adresse
+> <https://quietlibrary.pythonanywhere.com>, sur l'offre gratuite sans carte
+> bancaire. Ce guide Render reste fourni comme variante (Gunicorn, disque
+> persistant). Pour le déploiement effectivement utilisé et sa mise à jour, voir
+> **[DEPLOYMENT_PYTHONANYWHERE.md](DEPLOYMENT_PYTHONANYWHERE.md)**.
 
 ---
 
@@ -52,8 +49,9 @@ Depuis le dossier du projet (`C:\Users\hp\Desktop\QuietLibrary\FichiersQuietLibr
 python -m unittest discover -s tests -v
 ```
 
-Résultat attendu : **44 tests, `OK`**. Le journal de référence est dans
-[`docs/test_results.txt`](docs/test_results.txt).
+Résultat attendu : **73 tests, `OK`**. Le journal de référence est dans
+[`docs/test_results.txt`](docs/test_results.txt). La même suite est exécutée par
+GitHub Actions (`.github/workflows/tests.yml`).
 
 ### 2.1 Tester le mode production localement
 
@@ -97,8 +95,12 @@ Vérifier dans le navigateur :
   `/tableau-de-bord`.
 
 > Vérification déjà réalisée localement avec Waitress en mode production :
-> **44 tests `OK`** et **27 contrôles HTTP réussis** (pied de page sur pages
-> publiques, étudiantes, administrateur et erreurs, rôles, API JSON).
+> **73 tests `OK`** et **34 contrôles HTTP réussis** avec
+> `python scripts/smoke_test.py --base-url http://127.0.0.1:8000` (pied de page,
+> en-têtes de sécurité, `/healthz`, rôles, changement de mot de passe, page 404 et
+> téléchargement de sauvegarde). Un test de charge local (`scripts/load_test.py`)
+> et un contrôle d'accessibilité de base (`scripts/accessibility_check.py`) sont
+> également fournis.
 
 ---
 
@@ -181,6 +183,13 @@ Si le Blueprint n'est pas utilisé :
 | `DATABASE_PATH` | vide (disque éphémère) ou `/var/data/quietlibrary.db` (disque persistant) | Non | Emplacement de la base SQLite |
 | `LIBRARY_OPENING_TIME` | `08:00` | Non | Heure d'ouverture des réservations |
 | `LIBRARY_CLOSING_TIME` | `20:00` | Non | Heure de fermeture des réservations |
+| `LOGIN_MAX_ATTEMPTS` | `5` | Non | Échecs par compte avant verrouillage temporaire (`0` désactive) |
+| `LOGIN_MAX_ATTEMPTS_PER_IP` | `20` | Non | Échecs par IP (`0` désactive) ; utile derrière `ProxyFix` |
+| `LOGIN_WINDOW_SECONDS` | `900` | Non | Fenêtre d'observation des échecs |
+| `LOGIN_LOCKOUT_SECONDS` | `900` | Non | Durée du verrouillage |
+| `LOG_LEVEL` | `INFO` | Non | Niveau des journaux applicatifs |
+| `LOG_TO_FILE` | `1` en production | Non | Journaux dans `instance/logs/quietlibrary.log` (rotation) |
+| `TRUSTED_HOSTS` | vide | Non | Hôtes autorisés séparés par des virgules ; vide = désactivé |
 
 Pour générer une clé localement (PowerShell) :
 
@@ -274,9 +283,10 @@ trois couches a été pensée pour faciliter cette évolution.
 > d'inactivité : la première requête suivante peut prendre jusqu'à environ une
 > minute (démarrage à froid).
 
-Une fois l'URL obtenue, elle peut être partagée ou ajoutée au README et au
-rapport de projet. **Tant que le déploiement n'a pas été fait, aucune URL ne
-doit être annoncée comme active.**
+Une fois l'URL Render obtenue, elle peut être partagée ou ajoutée au README et au
+rapport de projet. **Tant que ce déploiement Render n'a pas été fait, aucune URL
+Render ne doit être annoncée comme active** ; l'URL actuellement en ligne est
+celle de PythonAnywhere : <https://quietlibrary.pythonanywhere.com>.
 
 ---
 
@@ -289,6 +299,21 @@ doit être annoncée comme active.**
   exposé.
 - `SESSION_COOKIE_SECURE=1` sur Render : le cookie de session n'est transmis
   qu'en HTTPS. En test local HTTP, mettre `0`.
+- En production HTTPS, l'application ajoute une politique de contenu stricte
+  (`default-src 'self'`, aucune ressource distante), HSTS,
+  `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` et
+  `Permissions-Policy`.
+- La limitation des tentatives de connexion est stockée en mémoire du
+  processus : elle protège un déploiement à **un seul worker** (celui fourni par
+  `Procfile` et `render.yaml`). Avec plusieurs workers, elle serait à externaliser
+  (Redis, table SQLite ou limitation au niveau du proxy Render).
+- Les journaux applicatifs sont écrits dans `instance/logs/quietlibrary.log`
+  (rotation automatique) ; sur Render, vérifier que ce dossier est accessible en
+  écriture ou définir `LOG_TO_FILE=0` pour se limiter aux journaux Render.
+- **Sauvegarde** : `python -m database.backup --output /var/data/backups --keep 14`
+  (ou `--database` pour cibler un autre fichier) crée une copie cohérente
+  vérifiée par `PRAGMA integrity_check`. Un administrateur peut aussi télécharger
+  une sauvegarde depuis `/admin/sauvegarde`.
 - Les comptes de démonstration (`admin@quietlibrary.fr` / `Admin123!`,
   `etudiant@quietlibrary.fr` / `Etudiant123!`) sont **publics dans la
   documentation**. Pour un site réellement public, modifier leurs mots de passe
@@ -316,9 +341,11 @@ doit être annoncée comme active.**
 
 ## 9. Liste de contrôle finale
 
-- [ ] Les 44 tests passent localement (`python -m unittest discover -s tests -v`).
+- [ ] Les 73 tests passent localement (`python -m unittest discover -s tests -v`).
 - [ ] Le mode production local (Waitress ou Gunicorn) démarre et le pied de page
-      est présent sur toutes les pages.
+      est présent sur toutes les pages ; `GET /healthz` renvoie `200` et
+      `scripts/smoke_test.py` réussit ses 34 contrôles.
+- [ ] Une sauvegarde a été créée et vérifiée (`python -m database.backup`).
 - [ ] `.env` et `instance/` ne sont pas suivis par Git.
 - [ ] Le dépôt GitHub est à jour.
 - [ ] Le service Render est créé (Blueprint ou manuel) et les variables

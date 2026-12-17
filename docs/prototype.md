@@ -17,8 +17,8 @@ Le prototype est une application Flask complète, exécutable localement, avec :
 - des comptes étudiants et administrateur ;
 - un parcours de réservation complet ;
 - un back-office de gestion ;
-- une base SQLite créée automatiquement ;
-- 44 tests automatisés ;
+- une base SQLite créée automatiquement (mode WAL) ;
+- 73 tests automatisés ;
 - des données de démonstration réalistes.
 
 ### Comptes de démonstration
@@ -117,7 +117,7 @@ database/
 ├── database.py          # connexion et transactions
 ├── schema.sql           # tables, contraintes, triggers
 └── seed.py              # données de démonstration
-tests/                   # 44 tests unittest
+tests/                   # 73 tests unittest
 docs/                    # documentation et captures
 ```
 
@@ -415,7 +415,7 @@ test_annulation_libere_le_creneau ... ok
 test_trigger_sqlite_bloque_un_chevauchement_direct ... ok
 ...
 ----------------------------------------------------------------------
-Ran 44 tests in 78.083s
+Ran 73 tests in 53.298s
 
 OK
 ```
@@ -425,12 +425,14 @@ Le journal complet est dans `docs/test_results.txt`.
 ## 8. Ce que le prototype ne fait pas
 
 - Il n'envoie pas d'email.
-- Il ne gère pas la réinitialisation de mot de passe.
+- La réinitialisation en libre-service par email n'existe pas : l'étudiant connecté
+  peut changer son mot de passe et l'administrateur peut réinitialiser un compte
+  étudiant.
 - Il n'expose pas d'API CRUD complète pour les développeurs.
 - Il ne propose pas de réservation récurrente ni de liste d'attente.
-- Il est prêt pour un déploiement Render (Gunicorn, `render.yaml`, `DEPLOYMENT.md`)
-  mais n'est pas encore déployé publiquement : aucune URL publique n'est active à
-  ce jour.
+- Il est déployé sur PythonAnywhere à l'adresse
+  <https://quietlibrary.pythonanywhere.com> (guide
+  `DEPLOYMENT_PYTHONANYWHERE.md`) ; le guide Render reste une variante.
 - Il ne contient pas de diagrammes UML.
 
 Ces limites sont assumées et documentées. Le prototype se concentre sur le
