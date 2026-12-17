@@ -188,6 +188,13 @@ fournie par variables d'environnement et `FLASK_DEBUG=0`. Le guide pas à pas
 (fichiers requis, variables, disque SQLite persistant, obtention de l'URL,
 dépannage) se trouve dans **[DEPLOYMENT.md](DEPLOYMENT.md)**.
 
+Si Render demande une carte bancaire (vérification de compte ou plan payant
+sélectionné par erreur), une alternative **gratuite et sans carte** est fournie
+pour **PythonAnywhere** : voir
+**[DEPLOYMENT_PYTHONANYWHERE.md](DEPLOYMENT_PYTHONANYWHERE.md)**. L'application
+y tourne avec HTTPS, une URL `https://<username>.pythonanywhere.com` et une base
+SQLite persistante.
+
 **Aucune URL publique n'est encore active** : le déploiement doit être réalisé
 avec les comptes GitHub et Render de la propriétaire du projet. Une fois le
 service Render en statut *Live*, l'adresse publique est celle affichée dans le
@@ -268,6 +275,8 @@ QuietLibrary/
 ├── .python-version              # Version Python pour Render (3.14)
 ├── .env.example                 # Modèle de variables d'environnement
 ├── DEPLOYMENT.md                # Guide de déploiement Render
+├── DEPLOYMENT_PYTHONANYWHERE.md # Alternative gratuite sans carte
+├── pythonanywhere_wsgi.py       # Configuration WSGI PythonAnywhere
 ├── requirements.txt
 ├── run.py                       # Point d'entrée de développement
 └── README.md
@@ -312,6 +321,7 @@ déploiement est à la racine du projet :
 | [`guide_utilisation.md`](docs/guide_utilisation.md) | Prise en main étudiante et administrateur |
 | [`test_results.txt`](docs/test_results.txt) | Journal brut de l'exécution des tests |
 | [`DEPLOYMENT.md`](DEPLOYMENT.md) | Guide français de déploiement sur Render |
+| [`DEPLOYMENT_PYTHONANYWHERE.md`](DEPLOYMENT_PYTHONANYWHERE.md) | Alternative gratuite sans carte sur PythonAnywhere |
 
 Conformément à la consigne du projet, **aucun diagramme UML** (cas d'utilisation,
 classes, séquence) n'est inclus dans ces livrables. Ces diagrammes seront réalisés

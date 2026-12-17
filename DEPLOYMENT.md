@@ -7,6 +7,10 @@ Ce document explique comment préparer, vérifier et déployer QuietLibrary sur
 > été effectué, car il nécessite la connexion aux comptes GitHub et Render de la
 > propriétaire du projet. Une fois le déploiement réalisé, l'adresse publique
 > sera celle affichée dans le tableau de bord Render (format indiqué plus bas).
+>
+> **Pas de carte bancaire ?** Si Render demande une carte (vérification de compte
+> ou plan payant sélectionné par erreur), utilise l'alternative gratuite sans
+> carte : **[DEPLOYMENT_PYTHONANYWHERE.md](DEPLOYMENT_PYTHONANYWHERE.md)**.
 
 ---
 
