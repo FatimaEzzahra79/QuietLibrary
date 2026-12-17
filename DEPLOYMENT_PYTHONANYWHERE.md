@@ -164,7 +164,7 @@ Ce fichier configure automatiquement :
 4. Vérifier dans le navigateur :
    - la page d'accueil s'affiche correctement (CSS et logo visibles) ;
    - le pied de page affiche exactement :
-     **Created by Fatima Ezzahra HIBAT ALLAH & Amira AIT EL KADI** ;
+     **Created by Fatima Ezzahra HIBAT ALLAH** ;
    - `/salles`, `/connexion`, `/inscription` fonctionnent ;
    - connexion étudiante : `etudiant@quietlibrary.fr` / `Etudiant123!` →
      tableau de bord, réservation, annulation ;

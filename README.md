@@ -384,12 +384,12 @@ autre qui commence à 10:00 ne se chevauchent pas.
 ## Auteur et contexte
 
 Projet académique de développement web et de gestion de projet réalisé par
-**Fatima Ezzahra HIBAT ALLAH & Amira AIT EL KADI**. Il illustre une démarche
-complète : cadrage, récits utilisateurs, backlog, architecture, réalisation,
-tests automatisés et documentation.
+**Fatima Ezzahra HIBAT ALLAH**. Il illustre une démarche complète : cadrage,
+récits utilisateurs, backlog, architecture, réalisation, tests automatisés et
+documentation.
 
 Le pied de page de l'application affiche la mention :
-*Created by Fatima Ezzahra HIBAT ALLAH & Amira AIT EL KADI*.
+*Created by Fatima Ezzahra HIBAT ALLAH*.
 
 Le code est fourni à des fins pédagogiques. Toute réutilisation doit tenir compte
 des limites de sécurité et d'exploitation décrites ci-dessus.

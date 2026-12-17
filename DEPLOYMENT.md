@@ -87,7 +87,7 @@ export DATABASE_PATH=instance/quietlibrary.db
 Vérifier dans le navigateur :
 
 - le pied de page affiche sur toutes les pages :
-  **Created by Fatima Ezzahra HIBAT ALLAH & Amira AIT EL KADI** ;
+  **Created by Fatima Ezzahra HIBAT ALLAH** ;
 - la page d'accueil, la liste des salles et les pages de connexion s'affichent ;
 - la connexion étudiante (`etudiant@quietlibrary.fr` / `Etudiant123!`) donne
   accès au tableau de bord, aux réservations et à l'annulation ;
@@ -265,7 +265,7 @@ trois couches a été pensée pour faciliter cette évolution.
 4. Contrôler :
    - la page d'accueil s'affiche en HTTPS ;
    - le pied de page contient la mention exacte :
-     **Created by Fatima Ezzahra HIBAT ALLAH & Amira AIT EL KADI** ;
+     **Created by Fatima Ezzahra HIBAT ALLAH** ;
    - `/salles`, `/connexion`, `/inscription` répondent ;
    - la connexion étudiante et administrateur fonctionne ;
    - `/api/disponibilite?salle_id=1&date=...` renvoie un JSON.

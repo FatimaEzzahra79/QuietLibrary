@@ -238,7 +238,7 @@ réussis** :
   `403` sur les pages étudiantes ;
 - API `/api/disponibilite` en JSON ;
 - présence sur **chaque page** d'un unique `<footer>` contenant exactement le texte
-  visible : **Created by Fatima Ezzahra HIBAT ALLAH & Amira AIT EL KADI**.
+  visible : **Created by Fatima Ezzahra HIBAT ALLAH**.
 
 Le démarrage en production sans `SECRET_KEY` a également été vérifié : il échoue
 avec un message explicite, tandis que `FLASK_DEBUG=1` est ignoré
